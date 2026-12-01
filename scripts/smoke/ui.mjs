@@ -7,7 +7,7 @@ import { join, extname, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { chromium } from '@playwright/test';
 import { createApp } from '../../apps/server/src/app.ts';
-const directory = await mkdtemp(join(tmpdir(), 'openbot-ui-production-'));
+const directory = await mkdtemp(join(tmpdir(), 'botcove-ui-production-'));
 const dist = resolve('apps/desktop/dist');
 const csp =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src http://127.0.0.1:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'";
@@ -82,8 +82,8 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(
     ({ url, token }) => {
-      localStorage.setItem('openbot.server', url);
-      sessionStorage.setItem('openbot.token', token);
+      localStorage.setItem('botcove.server', url);
+      sessionStorage.setItem('botcove.token', token);
     },
     { url: apiUrl, token },
   );
@@ -133,13 +133,13 @@ try {
     state: { data: {}, form: { name: '', scope: 'architecture' }, ui: {} },
   };
   await api(`/api/groups/${group}/cards`, { botId: bots[0], document });
-  await page.getByRole('textbox', { name: '项目名称', exact: true }).fill('OpenBot Demo');
+  await page.getByRole('textbox', { name: '项目名称', exact: true }).fill('Botcove Demo');
   await page.getByRole('radio', { name: '安全检查', exact: true }).check();
   await page.reload();
   await page.getByRole('textbox', { name: '项目名称', exact: true }).waitFor();
   if (
     (await page.getByRole('textbox', { name: '项目名称', exact: true }).inputValue()) !==
-    'OpenBot Demo'
+    'Botcove Demo'
   )
     throw new Error('draft lost');
   await page.getByRole('textbox', { name: '项目名称', exact: true }).scrollIntoViewIfNeeded();

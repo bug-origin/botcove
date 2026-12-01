@@ -10,7 +10,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 function fixture(mode: string) {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-discovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-discovery-'));
   directories.push(directory);
   const executable = join(directory, 'cli');
   writeFileSync(
@@ -47,8 +47,8 @@ it('keeps the event loop responsive during slow CLI discovery', async () => {
   );
   const discovery = discoverProviders({
     ...process.env,
-    OPENBOT_CODEX_PATH: fixture('ok'),
-    OPENBOT_CLAUDE_PATH: fixture('slow'),
+    BOTCOVE_CODEX_PATH: fixture('ok'),
+    BOTCOVE_CLAUDE_PATH: fixture('slow'),
   });
   const elapsed = await heartbeat;
   const { providers } = await discovery;
@@ -66,8 +66,8 @@ it.each([
   const { providers } = await discoverProviders(
     {
       ...process.env,
-      OPENBOT_CODEX_PATH: mode === 'missing' ? executable + '-missing' : executable,
-      OPENBOT_CLAUDE_PATH: executable + '-missing',
+      BOTCOVE_CODEX_PATH: mode === 'missing' ? executable + '-missing' : executable,
+      BOTCOVE_CLAUDE_PATH: executable + '-missing',
     },
     { commandTimeoutMs: 2500 },
   );
@@ -80,8 +80,8 @@ it('advertises native automatic review only when each CLI exposes that capabilit
   const executable = fixture('modern');
   const { providers } = await discoverProviders({
     ...process.env,
-    OPENBOT_CODEX_PATH: executable,
-    OPENBOT_CLAUDE_PATH: executable,
+    BOTCOVE_CODEX_PATH: executable,
+    BOTCOVE_CLAUDE_PATH: executable,
   });
   expect(providers).toEqual([
     expect.objectContaining({ provider: 'codex', available: true, autoMode: true }),

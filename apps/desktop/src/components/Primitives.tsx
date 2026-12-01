@@ -1,8 +1,8 @@
 import { Button, Modal, Input, Label, TextField, TextArea } from '@heroui/react';
 import { Bot as BotIcon, Command, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Bot } from '@openbot/shared';
-import { statusLabel } from '@openbot/shared';
+import type { Bot } from '@botcove/shared';
+import { statusLabel } from '@botcove/shared';
 export function IconButton({
   children,
   label,

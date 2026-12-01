@@ -29,6 +29,27 @@ jobs:
         run: git diff --exit-code -- packages/shared/src/ui/schema.generated.ts packages/shared/src/ui/catalog.generated.ts
       - run: npm run build
       - run: npm test
+      - run: npm run build:runtime
+      - run: node scripts/smoke/embedded-runtime.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run release:check
+
+  rust-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+          cache: npm
+      - name: Install Tauri Linux prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - run: npm run build -w @botcove/desktop
+      - run: mkdir -p apps/desktop/src-tauri/runtime
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked

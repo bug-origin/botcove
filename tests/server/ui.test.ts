@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../../apps/server/src/app';
-import type { RenderDocument, ActionEnvelope } from '@openbot/shared/ui/types';
+import type { RenderDocument, ActionEnvelope } from '@botcove/shared/ui/types';
 import { uiFromText } from '../../apps/server/src/host/ui';
 const token = 'ui-tests-owner-token-0000000000000';
 let dir: string, instance: Awaited<ReturnType<typeof createApp>>;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'openbot-ui-'));
+  dir = mkdtempSync(join(tmpdir(), 'botcove-ui-'));
 });
 afterEach(async () => {
   await instance?.app.close();
@@ -77,7 +77,7 @@ function submission(document: RenderDocument, name = '登录流程'): ActionEnve
     params: { actionId: 'reply', input: { name } },
   };
 }
-it.each(['opsique-ui', 'opsique-ui/0.1', 'openbot-ui'])(
+it.each(['opsique-ui', 'opsique-ui/0.1', 'botcove-ui'])(
   'accepts a valid native document fenced as %s',
   (language) => {
     const parsed = uiFromText(

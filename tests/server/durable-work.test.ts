@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import type { AgentJob, BridgeCommand, Message } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, Message } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import type {
   CoordinatorModel,
@@ -66,7 +66,7 @@ function attach() {
 }
 async function setup(model?: CoordinatorModel, path?: string) {
   if (!path) {
-    const d = mkdtempSync(join(tmpdir(), 'openbot-durable-'));
+    const d = mkdtempSync(join(tmpdir(), 'botcove-durable-'));
     directories.push(d);
     path = join(d, 'db.sqlite');
   }
@@ -557,7 +557,7 @@ it('serializes writers across different declared paths and permits independent r
 });
 
 it('creates and retains a real Git worktree, checks its diff and never overwrites the original project', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'openbot-worktree-source-'));
+  const root = mkdtempSync(join(tmpdir(), 'botcove-worktree-source-'));
   directories.push(root);
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: 'pipe' });

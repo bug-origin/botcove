@@ -19,9 +19,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { Bot, Group } from '@openbot/shared';
-import { resolveMentions, statusLabel } from '@openbot/shared';
-import { useOpenBot } from './lib/useOpenBot';
+import type { Bot, Group } from '@botcove/shared';
+import { resolveMentions, statusLabel } from '@botcove/shared';
+import { useBotcove } from './lib/useBotcove';
 import { BotAvatar, IconButton, Shortcut } from './components/Primitives';
 import { BotAvatarDialog, BotDialog, BridgeDialog, GroupDialog } from './components/Dialogs';
 import { Timeline } from './components/Timeline';
@@ -37,9 +37,9 @@ type ModalState =
   | { type: 'search' }
   | null;
 export default function App() {
-  const { data, status, error, setError, connection, retry, mutate } = useOpenBot();
+  const { data, status, error, setError, connection, retry, mutate } = useBotcove();
   const [view, setView] = useState<View>('group');
-  const [groupId, setGroupId] = useState(() => localStorage.getItem('openbot.group') ?? '');
+  const [groupId, setGroupId] = useState(() => localStorage.getItem('botcove.group') ?? '');
   const [modal, setModal] = useState<ModalState>(null);
   const [overview, setOverview] = useState(() => window.innerWidth > 1050);
   const [sidebar, setSidebar] = useState(false);
@@ -48,7 +48,7 @@ export default function App() {
   const group = data?.groups.find((g) => g.id === groupId) ?? data?.groups[0];
   const directBot = data?.bots.find((bot) => bot.id === group?.directBotId);
   const connected = status === 'connected';
-  const needsModelSetup = Boolean(data && !data.model?.configured);
+  const directOnlyMode = Boolean(data && !data.model?.configured);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -67,7 +67,7 @@ export default function App() {
   }, [error, setError]);
   function selectGroup(id: string, query = '') {
     setGroupId(id);
-    localStorage.setItem('openbot.group', id);
+    localStorage.setItem('botcove.group', id);
     setView('group');
     setGroupSearch(query);
     setSearchOpen(Boolean(query));
@@ -78,28 +78,20 @@ export default function App() {
     setView('settings');
     setSidebar(false);
   }
-  function requireModel() {
-    if (!data) return false;
-    if (!data.model?.configured) {
-      configureModel();
-      return false;
-    }
-    return true;
-  }
   function createGroup(group?: Group) {
-    if (!requireModel()) return;
+    if (!data) return;
     setModal({ type: 'group', group });
   }
   function createBot() {
-    if (!requireModel()) return;
+    if (!data) return;
     setModal({ type: 'bot' });
   }
   function showBridge(bot?: Bot) {
-    if (!requireModel()) return;
+    if (!data) return;
     setModal({ type: 'bridge', bot });
   }
   async function openChat(bot: Bot) {
-    if (!requireModel()) return;
+    if (!data) return;
     try {
       const chat = await mutate<{ id: string }>(`/api/bots/${bot.id}/chat`, {});
       selectGroup(chat.id);
@@ -108,7 +100,7 @@ export default function App() {
     }
   }
   async function send(content: string, replyTo: string | null, id: string) {
-    if (!group || !data || !requireModel()) return;
+    if (!group || !data) return;
     await mutate('/api/messages', {
       id,
       groupId: group.id,
@@ -132,7 +124,10 @@ export default function App() {
     }
   }
   async function retryMessage(id: string, botId: string) {
-    if (!requireModel()) return;
+    if (!data?.model?.configured) {
+      configureModel();
+      return;
+    }
     try {
       await mutate(`/api/messages/${id}/retry`, { botId });
     } catch (e) {
@@ -156,7 +151,7 @@ export default function App() {
             <span className="brand-logo">
               <BotIcon size={24} strokeWidth={2} />
             </span>
-            <strong>Personal OpenBot Group</strong>
+            <strong>Botcove</strong>
           </div>
           <button
             className="search-launch"
@@ -287,7 +282,7 @@ export default function App() {
               <Settings size={20} />
               <div>
                 <strong>设置</strong>
-                <small>模型与 API Key</small>
+                <small>{data?.model?.configured ? '自主协同已开启' : '模型与执行权限'}</small>
               </div>
             </button>
           </div>
@@ -308,7 +303,7 @@ export default function App() {
                     {group?.directBotId ? <MessageSquare size={19} /> : <Hash size={19} />}
                   </span>
                   <div>
-                    <h2>{group?.name ?? 'Personal OpenBot Group'}</h2>
+                    <h2>{group?.name ?? 'Botcove'}</h2>
                     {(directBot || group?.description) && (
                       <p>
                         {directBot
@@ -433,27 +428,7 @@ export default function App() {
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.13 }}
                     >
-                      {needsModelSetup && view !== 'settings' ? (
-                        <div className="workspace-empty model-setup-welcome">
-                          <span className="workspace-empty-icon">
-                            <Settings size={38} strokeWidth={1.4} />
-                          </span>
-                          <h1>先配置对话模型</h1>
-                          <p>
-                            Bot 需要对话模型才能理解消息和协作。配置完成后，即可创建
-                            Bot、群组并开始聊天。
-                          </p>
-                          <ol className="model-setup-steps" aria-label="开始使用步骤">
-                            <li aria-current="step">配置对话模型</li>
-                            <li>创建 Bot</li>
-                            <li>开始聊天与协作</li>
-                          </ol>
-                          <Button className="accent-button" onPress={configureModel}>
-                            <Settings size={16} />
-                            配置对话模型
-                          </Button>
-                        </div>
-                      ) : view === 'group' && group ? (
+                      {view === 'group' && group ? (
                         <Timeline
                           key={`${connection.url}:${group.id}`}
                           draftScope={connection.url}
@@ -486,7 +461,7 @@ export default function App() {
                         <SettingsView
                           connection={connection}
                           mutate={mutate}
-                          setupRequired={needsModelSetup}
+                          setupRequired={directOnlyMode}
                           onCreateBot={data.bots.length === 0 ? createBot : undefined}
                         />
                       ) : (
@@ -494,8 +469,11 @@ export default function App() {
                           <span className="workspace-empty-icon">
                             <BotIcon size={38} strokeWidth={1.4} />
                           </span>
-                          <h1>开始使用 Personal OpenBot Group</h1>
-                          <p>创建 Bot 开始聊天，也可以创建群组。</p>
+                          <h1>开始使用 Botcove</h1>
+                          <p>
+                            把本机的 Codex / Claude Code 等 Agent 拉进群里一起干活。无需 API Key
+                            即可直接私聊或 @ 执行；配置对话模型后可升级为自主群聊、记忆与验收。
+                          </p>
                           <div className="workspace-empty-actions">
                             <Button className="accent-button" onPress={createBot}>
                               <Plus size={16} />
@@ -505,13 +483,19 @@ export default function App() {
                               <Hash size={16} />
                               创建群组
                             </Button>
+                            {directOnlyMode && (
+                              <Button variant="tertiary" onPress={configureModel}>
+                                <Settings size={16} />
+                                配置对话模型
+                              </Button>
+                            )}
                           </div>
                         </div>
                       )}
                     </motion.div>
                   </AnimatePresence>
                 </div>
-                {!needsModelSetup && view === 'group' && overview && group && (
+                {view === 'group' && overview && group && (
                   <Overview
                     data={data}
                     group={group}
@@ -537,9 +521,7 @@ export default function App() {
                   <BotIcon size={43} strokeWidth={1.4} />
                 </span>
 
-                <h1>
-                  {status === 'connecting' ? '正在连接 Personal OpenBot Group' : '无法连接本地服务'}
-                </h1>
+                <h1>{status === 'connecting' ? '正在连接 Botcove' : '无法连接本地服务'}</h1>
                 <p>请重试连接；若仍无法连接，请重新打开应用。</p>
                 <Button className="accent-button" onPress={retry}>
                   <ArrowUpRight size={16} />
@@ -554,7 +536,9 @@ export default function App() {
               {connectionText}
             </button>
             <div>
-              <span>Personal OpenBot Group</span>
+              <span>
+                {directOnlyMode ? '本地直连模式 · @Bot 直接执行' : '自主协同模式'} · Botcove
+              </span>
             </div>
           </footer>
         </main>
@@ -575,7 +559,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-      {!needsModelSetup && data && modal?.type === 'group' && (
+      {data && modal?.type === 'group' && (
         <GroupDialog
           key={modal.group?.id ?? 'new'}
           group={modal.group}
@@ -583,13 +567,13 @@ export default function App() {
           onClose={() => setModal(null)}
           onSave={selectGroup}
           onDeleted={(id) => {
-            sessionStorage.removeItem(`openbot.draft.${connection.url}.${id}`);
+            sessionStorage.removeItem(`botcove.draft.${connection.url}.${id}`);
             if (group?.id === id) selectGroup(data?.groups.find((g) => g.id !== id)?.id ?? '');
           }}
           mutate={mutate}
         />
       )}{' '}
-      {!needsModelSetup && data && modal?.type === 'bot' && (
+      {data && modal?.type === 'bot' && (
         <BotDialog data={data} onClose={() => setModal(null)} onSave={() => {}} mutate={mutate} />
       )}{' '}
       {data && modal?.type === 'avatar' && data.bots.some((bot) => bot.id === modal.botId) && (
@@ -600,7 +584,7 @@ export default function App() {
           onClose={() => setModal(null)}
         />
       )}
-      {!needsModelSetup && data && modal?.type === 'bridge' && (
+      {data && modal?.type === 'bridge' && (
         <BridgeDialog
           bot={data?.bots.find((b) => b.id === modal.bot?.id)}
           data={data}

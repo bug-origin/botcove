@@ -1,5 +1,5 @@
 {
-  "name": "@openbot/bridge",
+  "name": "@botcove/bridge",
   "version": "1.0.4",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "dev": "tsx watch src/index.ts"
   },
   "dependencies": {
-    "@openbot/shared": "*",
+    "@botcove/shared": "*",
     "ws": "^8.18.3"
   },
   "devDependencies": {

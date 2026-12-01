@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { ClaudeExecution } from '../../apps/bridge/src/claude.ts';
 
-const directory = await realpath(await mkdtemp(join(tmpdir(), 'openbot-native-smoke-')));
+const directory = await realpath(await mkdtemp(join(tmpdir(), 'botcove-native-smoke-')));
 const output = join(directory, 'native-answer.txt');
 let questions = 0;
 let approvals = 0;
@@ -50,7 +50,7 @@ const job = {
   sourceMessageId: 'verification',
 };
 const execution = new ClaudeExecution(
-  process.env.OPENBOT_CLAUDE_PATH ?? 'claude',
+  process.env.BOTCOVE_CLAUDE_PATH ?? 'claude',
   job,
   {
     session: () => {},

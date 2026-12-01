@@ -7,13 +7,14 @@ import {
   ChevronRight,
   Info,
   Network,
+  RefreshCw,
   ShieldCheck,
   Terminal,
   Trash2,
 } from 'lucide-react';
-import type { Bot, BotAvatarSpec, Group, Provider, Snapshot } from '@openbot/shared';
-import { providerLabel } from '@openbot/shared';
-import { botAvatarSchema } from '@openbot/shared/schemas';
+import type { Bot, BotAvatarSpec, Group, Provider, Snapshot } from '@botcove/shared';
+import { providerLabel } from '@botcove/shared';
+import { botAvatarSchema } from '@botcove/shared/schemas';
 import { BotAvatar, Dialog, Field } from './Primitives';
 import { AvatarEditor } from './AvatarEditor';
 import { ExecutionToolPicker } from './ExecutionToolPicker';
@@ -221,10 +222,6 @@ export function BotDialog({
   const [error, setError] = useState('');
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!data?.model?.configured) {
-      setError('请先在设置中配置对话模型，再创建 Bot。');
-      return;
-    }
     if (busy || avatarLoading || (avatar && !botAvatarSchema.safeParse(avatar).success)) return;
     setBusy(true);
     setError('');
@@ -287,7 +284,10 @@ export function BotDialog({
         {!data?.model?.configured && (
           <div className="inline-note">
             <Info size={18} />
-            <span>尚未配置对话模型，请在设置中配置。</span>
+            <span>
+              当前为本地直连模式：创建后可直接私聊或在群里 @ 它调用本地
+              Agent；配置对话模型后可升级为自主群聊与记忆整理。
+            </span>
           </div>
         )}
         {available.length > 1 && (
@@ -330,7 +330,6 @@ export function BotDialog({
             type="submit"
             isPending={busy}
             isDisabled={
-              !data?.model?.configured ||
               !name.trim() ||
               (available.length > 1 && !selectedBridge) ||
               avatarLoading ||
@@ -428,7 +427,27 @@ export function BridgeDialog({
   const [provider, setProvider] = useState<Provider>(bot?.provider ?? 'codex');
   const [selected, setSelected] = useState(bot?.bridgeId ?? bridges[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState('');
   const [error, setError] = useState('');
+  async function refreshLocalAgents() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setError('');
+    setRefreshNote('');
+    try {
+      const result = await mutate<{ requested: number }>('/api/bridges/refresh', {});
+      setRefreshNote(
+        result.requested > 0
+          ? '已触发本机 Agent 重新检测，稍候状态将自动更新。'
+          : '当前未连接本地 Bridge。',
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setRefreshing(false);
+    }
+  }
   async function bind(e: React.FormEvent) {
     e.preventDefault();
     if (!bot) return;
@@ -509,6 +528,11 @@ export function BridgeDialog({
           </div>
         )}
       </div>
+      {refreshNote && (
+        <p className="inline-note" role="status">
+          {refreshNote}
+        </p>
+      )}
       {bot && (
         <form onSubmit={bind} className="dialog-form">
           <label className="form-section-label">
@@ -555,6 +579,17 @@ export function BridgeDialog({
             </p>
           )}
           <div className="dialog-actions">
+            {bridges.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                isPending={refreshing}
+                onPress={() => void refreshLocalAgents()}
+              >
+                <RefreshCw size={14} />
+                重新检测
+              </Button>
+            )}
             <Button variant="tertiary" onPress={onClose}>
               取消
             </Button>
@@ -567,6 +602,17 @@ export function BridgeDialog({
       )}
       {!bot && (
         <div className="dialog-actions">
+          {bridges.length > 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              isPending={refreshing}
+              onPress={() => void refreshLocalAgents()}
+            >
+              <RefreshCw size={14} />
+              重新检测本机 Agent
+            </Button>
+          )}
           <Button className="accent-button" onPress={onClose}>
             关闭
             <ChevronRight size={16} />

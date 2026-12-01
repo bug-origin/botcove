@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import type { AgentJob, BridgeCommand, Message } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, Message } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import { buildTurnInput } from '../../apps/bridge/src/prompt';
 import type {
@@ -84,7 +84,7 @@ const bridge = () =>
   );
 async function setup(custom?: CoordinatorModel, path?: string) {
   if (!path) {
-    const dir = mkdtempSync(join(tmpdir(), 'openbot-lifecycle-'));
+    const dir = mkdtempSync(join(tmpdir(), 'botcove-lifecycle-'));
     directories.push(dir);
     path = join(dir, 'db.sqlite');
   }

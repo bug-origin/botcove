@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 const bundle = join(root, 'apps/desktop/src-tauri/target/release/bundle');
-const application = join(bundle, 'macos/Personal OpenBot Group.app');
-const destination = join(bundle, 'dmg', `Personal-OpenBot-Group_${version}_${process.arch}.dmg`);
+const application = join(bundle, 'macos/Botcove.app');
+const destination = join(bundle, 'dmg', `Botcove_${version}_${process.arch}.dmg`);
 const identity = process.env.APPLE_SIGNING_IDENTITY;
 const profile = process.env.APPLE_NOTARY_PROFILE;
 const teamId = process.env.APPLE_TEAM_ID;
@@ -124,7 +124,7 @@ if (notarizeOnly && (process.platform !== 'darwin' || !identity || !profile))
 if (!notarizeOnly) {
   await run('npm', ['run', 'release:check']);
   await run('npm', ['run', 'typecheck']);
-  const args = ['run', 'tauri', '-w', '@openbot/desktop', '--', 'build'];
+  const args = ['run', 'tauri', '-w', '@botcove/desktop', '--', 'build'];
   if (process.platform === 'darwin') args.push('--bundles', 'app');
   await run('npm', args, {
     ...process.env,
@@ -134,7 +134,7 @@ if (!notarizeOnly) {
   await run(process.execPath, ['scripts/smoke/embedded-runtime.mjs'], {
     ...process.env,
     ...(process.platform === 'darwin'
-      ? { OPENBOT_RUNTIME_DIR: join(application, 'Contents/Resources/runtime') }
+      ? { BOTCOVE_RUNTIME_DIR: join(application, 'Contents/Resources/runtime') }
       : {}),
   });
 }
@@ -157,13 +157,13 @@ if (process.platform === 'darwin') {
   ).trim();
   if (packagedVersion !== version)
     throw new Error(`Packaged version ${packagedVersion} does not match source version ${version}`);
-  const staging = await mkdtemp(join(tmpdir(), 'openbot-release-'));
+  const staging = await mkdtemp(join(tmpdir(), 'botcove-release-'));
   const submissions = {};
   try {
     if (profile) {
       if (!identity) throw new Error('Notarization requires APPLE_SIGNING_IDENTITY');
       await verifySigningTeam(application);
-      const archive = join(staging, 'Personal-OpenBot-Group.zip');
+      const archive = join(staging, 'Botcove.zip');
       await run('ditto', ['-c', '-k', '--keepParent', application, archive]);
       submissions.application = await notarize(archive, 'application archive');
       // ZIPs cannot carry tickets; staple the accepted application itself.
@@ -175,12 +175,12 @@ if (process.platform === 'darwin') {
     const imageSource = join(staging, 'image');
     await mkdir(imageSource);
     // Preserve macOS metadata, including the application's stapled ticket.
-    await run('ditto', [application, join(imageSource, 'Personal OpenBot Group.app')]);
+    await run('ditto', [application, join(imageSource, 'Botcove.app')]);
     await symlink('/Applications', join(imageSource, 'Applications'));
     await run('hdiutil', [
       'create',
       '-volname',
-      'Personal OpenBot Group',
+      'Botcove',
       '-srcfolder',
       imageSource,
       '-ov',
@@ -209,7 +209,7 @@ if (process.platform === 'darwin') {
       .digest('hex');
     await writeFile(
       join(bundle, 'dmg', 'SHA256SUMS'),
-      `${sha256}  Personal-OpenBot-Group_${version}_${process.arch}.dmg\n`,
+      `${sha256}  Botcove_${version}_${process.arch}.dmg\n`,
     );
     await writeFile(
       join(bundle, 'dmg', 'release-metadata.json'),

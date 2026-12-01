@@ -1,7 +1,7 @@
 import { Button } from '@heroui/react';
 import { ArrowUpRight, Bot as BotIcon, ListTodo, Plus } from 'lucide-react';
-import type { Bot, Group, Snapshot, Task, WorkGoal, WorkArtifact } from '@openbot/shared';
-import { workActivity, conversationalText } from '@openbot/shared';
+import type { Bot, Group, Snapshot, Task, WorkGoal, WorkArtifact } from '@botcove/shared';
+import { workActivity, conversationalText } from '@botcove/shared';
 import { BotAvatar, EmptySmall, IconButton, Status } from './Primitives';
 import { currentWork } from '../lib/currentWork';
 import { CurrentWorkCard } from './CurrentWorkCard';

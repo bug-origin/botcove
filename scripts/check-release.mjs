@@ -104,7 +104,7 @@ checkVersion('package-lock.json', lock.version);
 checkVersion('package-lock.json packages root', lock.packages?.['']?.version);
 for (const name of files.filter((name) => /^(?:apps|packages)\/[^/]+\/package\.json$/.test(name))) {
   const pkg = readJson(name);
-  if (!pkg.name?.startsWith('@openbot/')) continue;
+  if (!pkg.name?.startsWith('@botcove/')) continue;
   checkVersion(name, pkg.version);
   checkVersion(`package-lock.json ${dirname(name)}`, lock.packages?.[dirname(name)]?.version);
 }
@@ -114,7 +114,7 @@ checkVersion('Cargo.toml', cargo.match(/\[package\][\s\S]*?^version\s*=\s*"([^"]
 const cargoLock = readFileSync(resolve(root, 'apps/desktop/src-tauri/Cargo.lock'), 'utf8');
 checkVersion(
   'Cargo.lock',
-  cargoLock.match(/\[\[package\]\]\s+name = "openbot-desktop"\s+version = "([^"]+)"/)?.[1],
+  cargoLock.match(/\[\[package\]\]\s+name = "botcove-desktop"\s+version = "([^"]+)"/)?.[1],
 );
 
 let historicalBlobs = 0;

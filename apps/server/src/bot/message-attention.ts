@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { Message } from '@openbot/shared';
+import type { Message } from '@botcove/shared';
 import type { Store } from '../store.js';
 
 export interface ResponseOrder {
@@ -26,7 +26,7 @@ export class MessageAttention {
         .get(message.id)
     )
       return;
-    const group = this.store.snapshot().groups.find((g) => g.id === message.groupId);
+    const group = this.store.getGroup(message.groupId);
     if (!group) return;
     const recipients = (group.directBotId ? [group.directBotId] : group.botIds).filter(
       (id) => id !== message.senderId,

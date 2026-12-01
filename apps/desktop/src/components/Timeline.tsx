@@ -17,10 +17,10 @@ import {
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Bot, Group, Message, Snapshot, NativeReply } from '@openbot/shared';
-import { statusLabel } from '@openbot/shared';
+import type { Bot, Group, Message, Snapshot, NativeReply } from '@botcove/shared';
+import { statusLabel } from '@botcove/shared';
 import { NativeInteraction } from './NativeInteraction';
-import type { ActionEnvelope } from '@openbot/shared/ui/types';
+import type { ActionEnvelope } from '@botcove/shared/ui/types';
 import { BotAvatar, IconButton } from './Primitives';
 import { rehypeMentions, splitMentions } from '../lib/mentions';
 const DynamicMessage = lazy(() => import('./DynamicMessage'));
@@ -293,7 +293,7 @@ export function Timeline({
     : messages;
   const [reply, setReply] = useState<Message | null>(null);
   const [content, setContent] = useState(
-    () => sessionStorage.getItem(`openbot.draft.${draftScope}.${group.id}`) ?? '',
+    () => sessionStorage.getItem(`botcove.draft.${draftScope}.${group.id}`) ?? '',
   );
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -314,7 +314,7 @@ export function Timeline({
     (b) => !mentionMatch?.[1] || b.name.toLowerCase().startsWith(mentionMatch[1].toLowerCase()),
   );
   useEffect(() => {
-    sessionStorage.setItem(`openbot.draft.${draftScope}.${group.id}`, content);
+    sessionStorage.setItem(`botcove.draft.${draftScope}.${group.id}`, content);
     if (textarea.current) {
       textarea.current.style.height = 'auto';
       textarea.current.style.height = `${Math.min(textarea.current.scrollHeight, 160)}px`;

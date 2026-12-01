@@ -1,0 +1,36 @@
+name: Local Agent Adapter Request
+description: 提议或认领接入新的本地 CLI Agent（如 Gemini CLI、OpenCode、Aider、ACP）
+labels: ['enhancement', 'adapter']
+body:
+  - type: input
+    id: agent_name
+    attributes:
+      label: 本地 Agent 名称 / Agent name
+      placeholder: 例如：Gemini CLI / OpenCode / Aider
+    validations:
+      required: true
+  - type: input
+    id: cli_docs
+    attributes:
+      label: 官方仓库或非交互协议文档链接 / CLI docs or repo URL
+      placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: 协议与能力概况 / Protocol & capabilities
+      placeholder: |
+        - 非交互模式（JSON stream / stdio RPC / ACP）:
+        - 会话恢复（--resume / threadId）:
+        - 工具权限审批与提问机制:
+        - 只读模式支持情况:
+    validations:
+      required: true
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: 参与方式
+      options:
+        - label: 我愿意参考 docs/agent-adapters.md 尝试提交该适配器的 PR
+          required: false

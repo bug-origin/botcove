@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
-import type { AgentJob } from '@openbot/shared';
+import type { AgentJob } from '@botcove/shared';
 import { ClaudeExecution } from '../../apps/bridge/src/claude';
 import { discoverProviders } from '../../apps/bridge/src/providers';
 const directories: string[] = [];
@@ -10,7 +10,7 @@ afterEach(() => {
   for (const d of directories.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 function fixture(mode = 'success') {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-claude-test-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-claude-test-'));
   directories.push(directory);
   const executable = join(directory, 'fake-claude'),
     requests = join(directory, 'requests.json');
@@ -271,13 +271,13 @@ it('discovers both providers and never treats a logged-out Claude as available',
   const f = fixture();
   const env = {
     ...process.env,
-    OPENBOT_CODEX_PATH: f.executable,
-    OPENBOT_CLAUDE_PATH: f.executable,
+    BOTCOVE_CODEX_PATH: f.executable,
+    BOTCOVE_CLAUDE_PATH: f.executable,
   };
   expect((await discoverProviders(env)).providers.every((p) => p.available)).toBe(true);
   const loggedOut = fixture('unauthenticated');
   expect(
-    (await discoverProviders({ ...env, OPENBOT_CLAUDE_PATH: loggedOut.executable })).providers.find(
+    (await discoverProviders({ ...env, BOTCOVE_CLAUDE_PATH: loggedOut.executable })).providers.find(
       (p) => p.provider === 'claude-code',
     ),
   ).toMatchObject({ available: false, reason: expect.stringContaining('登录') });

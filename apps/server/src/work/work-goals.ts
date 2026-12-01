@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import type { Message, WorkGoal } from '@openbot/shared';
+import type { Message, WorkGoal } from '@botcove/shared';
 import type { Store } from '../store.js';
 import { WorkArtifacts } from './work-artifacts.js';
 import { ProjectFacts } from './project-facts.js';

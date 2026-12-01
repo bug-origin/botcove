@@ -9,7 +9,7 @@ import { testModelConfig } from './model-fixtures';
 test('shows offline goal ownership and an actionable owner decision without requiring a worker', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-goal-browser-')),
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-goal-browser-')),
     token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -75,8 +75,8 @@ test('shows offline goal ownership and an actionable owner decision without requ
     const id = instance.store.snapshot().goals![0].id;
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

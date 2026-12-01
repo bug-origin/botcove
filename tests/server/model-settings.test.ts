@@ -29,7 +29,7 @@ const api = (path: string, payload?: unknown) =>
   });
 
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-model-settings-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-model-settings-'));
   instance = await createApp({ databasePath: join(directory, 'db.sqlite'), token });
 });
 afterEach(async () => {
@@ -118,6 +118,26 @@ it('protects settings and listings with local authentication and binds stored ke
   expect(
     (await api('/api/settings/model', { ...saved, baseUrl: 'http://example.com/v1' })).statusCode,
   ).toBe(400);
+  expect(
+    (
+      await api('/api/settings/model', {
+        provider: 'compatible',
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        apiKey: 'ollama',
+        model: 'qwen3:32b',
+      })
+    ).statusCode,
+  ).toBe(200);
+  expect(
+    (
+      await api('/api/settings/model', {
+        provider: 'compatible',
+        baseUrl: 'http://localhost:1234/v1',
+        apiKey: 'lm-studio',
+        model: 'local-model',
+      })
+    ).statusCode,
+  ).toBe(200);
 });
 
 it('uses newly saved provider and model on the next Bot conversation without a service restart', async () => {
@@ -260,12 +280,15 @@ it('translates Anthropic tool calls and consecutive tool results into its native
     'anthropic-version': '2023-06-01',
   });
   expect(options.headers).not.toHaveProperty('Authorization');
-  expect(body.system).toBe('system policy');
+  expect(body.system).toEqual([
+    { type: 'text', text: 'system policy', cache_control: { type: 'ephemeral' } },
+  ]);
   expect(body.messages.at(-1).content).toEqual([
     { type: 'tool_result', tool_use_id: 'one', content: 'first actual result' },
     { type: 'tool_result', tool_use_id: 'two', content: 'second actual result' },
   ]);
   expect(body.tools[0]).toHaveProperty('input_schema');
+  expect(body.tools.at(-1)).toMatchObject({ cache_control: { type: 'ephemeral' } });
   expect(result.tool_calls?.[0]).toMatchObject({
     id: 'next-tool',
     function: { name: 'list_tasks', arguments: '{}' },

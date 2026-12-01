@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Snapshot } from '@openbot/shared';
-import { resolveMentions } from '@openbot/shared';
+import type { Snapshot } from '@botcove/shared';
+import { resolveMentions } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 const token = 'test-token-is-only-for-isolated-tests';
 let instance: Awaited<ReturnType<typeof createApp>>;
@@ -31,7 +31,7 @@ async function message(groupId: string, content: string, extras: Record<string, 
   return api('POST', '/api/messages', { id: randomUUID(), groupId, content, ...extras });
 }
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-test-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-test-'));
   instance = await createApp({ databasePath: join(directory, 'db.sqlite'), token });
   await instance.app.ready();
 });

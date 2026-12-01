@@ -1,5 +1,5 @@
-import type { NativeRequestSpec, NativeReply } from '@openbot/shared';
-import { nativeRequestSchema, nativeReplySchema } from '@openbot/shared/schemas';
+import type { NativeRequestSpec, NativeReply } from '@botcove/shared';
+import { nativeRequestSchema, nativeReplySchema } from '@botcove/shared/schemas';
 
 export function codexRequest(
   method: string,

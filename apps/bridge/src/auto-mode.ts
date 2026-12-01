@@ -3,11 +3,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { realpathSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, parse } from 'node:path';
-import type { AgentJob } from '@openbot/shared';
+import type { AgentJob } from '@botcove/shared';
 
 /** Inspect the local protocol schema without starting a session or a model. */
 export async function codexAutoMode(executable: string, env: NodeJS.ProcessEnv) {
-  const directory = await mkdtemp(join(tmpdir(), 'openbot-codex-capabilities-'));
+  const directory = await mkdtemp(join(tmpdir(), 'botcove-codex-capabilities-'));
   try {
     await new Promise<void>((resolve, reject) => {
       execFile(

@@ -1,6 +1,6 @@
-# OpenBot UI contract 0.1
+# Botcove UI contract 0.1
 
-OpenBot retains the `opsique-ui/0.1` wire format for compatibility with its adapted renderer.
+Botcove retains the `opsique-ui/0.1` wire format for compatibility with its adapted renderer.
 The current component/property allowlist is [catalog.json](catalog.json); the human-readable
 index is [COMPONENTS.md](COMPONENTS.md). See the [renderer provenance](../../../apps/desktop/src/renderer/PROVENANCE.md).
 
@@ -85,7 +85,7 @@ currency percent`. Formatting is locale independent (`,` thousands, `.` decimals
   2000 in total. Invalid formulas reject the whole document; a formula that fails at runtime
   (division by zero, `sqrt(-1)`) evaluates to `null` and renders as "—".
 
-## OpenBot integration
+## Botcove integration
 
 - Publish a validated card: `POST /api/groups/:id/cards` with `{botId, document, replyTo?}`.
 - Submit an action: `POST /api/cards/:messageId/actions` with an ActionEnvelope.

@@ -1,4 +1,4 @@
-import type { AvailableModel, ModelProvider } from '@openbot/shared';
+import type { AvailableModel, ModelProvider } from '@botcove/shared';
 import type { BrainConfig } from '../config.js';
 
 export const modelProviders: {
@@ -57,6 +57,8 @@ export const modelProviders: {
   },
 ];
 
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
 export function normalizeModelUrl(raw: string) {
   let url: URL;
   try {
@@ -64,10 +66,15 @@ export function normalizeModelUrl(raw: string) {
   } catch {
     throw Object.assign(new Error('请输入有效的模型 API 地址'), { statusCode: 400 });
   }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
-    throw Object.assign(new Error('模型 API 地址必须使用 HTTPS，且不能包含密钥、查询参数或片段'), {
-      statusCode: 400,
-    });
+  const allowedProtocol =
+    url.protocol === 'https:' || (url.protocol === 'http:' && loopbackHosts.has(url.hostname));
+  if (!allowedProtocol || url.username || url.password || url.search || url.hash)
+    throw Object.assign(
+      new Error(
+        '远程模型 API 地址必须使用 HTTPS（本机地址允许 HTTP），且不能包含密钥、查询参数或片段',
+      ),
+      { statusCode: 400 },
+    );
   return url.href.replace(/\/+$/, '');
 }
 

@@ -1,4 +1,4 @@
-import type { Message, Task } from '@openbot/shared';
+import type { Message, Task } from '@botcove/shared';
 import type { Store } from '../store.js';
 
 export type WorkPlan = {

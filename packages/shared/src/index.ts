@@ -178,6 +178,29 @@ export interface WorkArtifact {
   createdAt: string;
   updatedAt: string;
 }
+export interface ProviderMeta {
+  id: Provider;
+  name: string;
+  cliName: string;
+  brand: string;
+  logo: string;
+}
+export const providerCatalog: readonly ProviderMeta[] = [
+  {
+    id: 'codex',
+    name: 'Codex',
+    cliName: 'Codex CLI',
+    brand: 'OpenAI',
+    logo: '/logos/codex.svg',
+  },
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    cliName: 'Claude Code',
+    brand: 'Anthropic',
+    logo: '/logos/claude.svg',
+  },
+] as const;
 export const providerLabel: Record<Provider, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
@@ -290,5 +313,6 @@ export type BridgeCommand =
       requestId: string;
       decision: 'accept' | 'decline';
     }
+  | { type: 'refresh_providers' }
   | { type: 'ping' }
   | { type: 'ready' };

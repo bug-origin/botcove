@@ -37,7 +37,7 @@ export class BotContext {
     private summarize?: ContextSummarizer,
     options: ContextOptions = {},
   ) {
-    const window = options.windowTokens ?? Number(process.env.OPENBOT_CONTEXT_TOKENS ?? 65536);
+    const window = options.windowTokens ?? Number(process.env.BOTCOVE_CONTEXT_TOKENS ?? 65536);
     this.inputBudget = window - (options.reserveTokens ?? 10240);
     this.toolTokens = options.toolTokens ?? estimateContextTokens(coordinatorTools);
     if (!Number.isSafeInteger(window) || this.inputBudget <= this.toolTokens + 1024)
@@ -98,7 +98,7 @@ export class BotContext {
   }
 
   private historySources(scope: Scope) {
-    const all = this.store.snapshot().messages.filter((m) => m.groupId === scope.groupId);
+    const all = this.store.listMessages(scope.groupId);
     const end = scope.messageEvent
       ? all.findIndex((m) => m.id === scope.sourceMessageId) + 1
       : all.length;

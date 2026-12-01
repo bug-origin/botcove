@@ -16,13 +16,13 @@ Codex app-server / Claude Code stream-json
 
 ## 模块职责
 
-| 模块                   | 职责                                              |
-| ---------------------- | ------------------------------------------------- |
-| `apps/desktop`         | React 交互、声明式卡片和 Tauri 生命周期           |
-| `apps/desktop-runtime` | 安装包内服务与 Bridge 的启动、连接和退出          |
-| `apps/server`          | Fastify API、SQLite、注意力、Bot 协调与工作管理   |
-| `apps/bridge`          | 本机 CLI 检测、会话恢复、执行、进度与原生权限交互 |
-| `packages/shared`      | 实体类型、协议、Schema 与卡片校验引擎             |
+| 模块                   | 职责                                                               |
+| ---------------------- | ------------------------------------------------------------------ |
+| `apps/desktop`         | React 交互、声明式卡片和 Tauri 生命周期                            |
+| `apps/desktop-runtime` | 安装包内服务与 Bridge 的启动、连接和退出                           |
+| `apps/server`          | Fastify API、SQLite 点查/批量快照、注意力、Bot 协调与工作管理      |
+| `apps/bridge`          | 可插拔 `AgentAdapterRegistry`、本机 CLI 热探测、执行与原生权限交互 |
+| `packages/shared`      | 实体类型、Provider 目录、协议、Schema 与卡片校验引擎               |
 
 `apps/server/src` 按职责分组：根目录是入口与基础设施（`index.ts`、`app.ts`、`runtime.ts`、`store.ts`、`config.ts`、`local-service.ts`）；`bot/` 是 Bot 主会话、提示词组装、上下文压缩、跨对话工具、委托与注意力排序；`memory/` 是长期记忆与后台记忆整理；`models/` 是模型调用、模型与执行设置；`work/` 是任务契约、流水线、资源、看门狗、目标、交付物与项目事实；`host/` 是原生交互请求与卡片服务。测试按应用放在 `tests/server`、`tests/bridge`、`tests/shared`、`tests/scripts` 与 `tests/e2e`，真实环境验证脚本在 `scripts/smoke/`。
 
@@ -70,20 +70,21 @@ Bridge 使用各 CLI 自身的登录和配置，只回传公开文本、工具�
 
 HTTP 路由定义在 [app.ts](../apps/server/src/app.ts)。业务 API 要求客户端认证，`/health` 用于无凭据健康检查；WebSocket 使用各自的认证握手。
 
-| 入口                                                     | 用途                                   |
-| -------------------------------------------------------- | -------------------------------------- |
-| `/api/snapshot`                                          | 本机状态快照，不包含模型密钥           |
-| `/api/messages`                                          | 以消息 ID 幂等写入并触发 Bot 处理      |
-| `/api/tasks/:id/status` 及 `change`、`stop`、`resume`    | 任务观察与所有者操作                   |
-| `/api/goals/:id/status` 及 `stop`                        | 持续目标观察与停止                     |
-| `/api/native-requests/:id/reply`                         | 原生问答和权限回复                     |
-| `/api/groups/:id/cards`、`/api/cards/:messageId/actions` | 卡片发布与受校验的宿主动作             |
-| `/events`                                                | 认证后通知状态失效，客户端重新读取快照 |
-| `/bridge`                                                | 独立凭据的设备连接、执行命令和租约事件 |
+| 入口                                                     | 用途                                               |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `/api/snapshot`                                          | 本机状态快照，不包含模型密钥                       |
+| `/api/messages`                                          | 以消息 ID 幂等写入并触发 Bot 处理                  |
+| `/api/tasks/:id/status` 及 `change`、`stop`、`resume`    | 任务观察与所有者操作                               |
+| `/api/goals/:id/status` 及 `stop`                        | 持续目标观察与停止                                 |
+| `/api/native-requests/:id/reply`                         | 原生问答和权限回复                                 |
+| `/api/groups/:id/cards`、`/api/cards/:messageId/actions` | 卡片发布与受校验的宿主动作                         |
+| `/api/bridges/refresh`                                   | 触发已连接 Bridge 热刷新本机 CLI 状态              |
+| `/events`                                                | 认证后通知状态失效（节流合并），客户端刷新快照     |
+| `/bridge`                                                | 独立凭据的设备连接、热探测更新、执行命令与租约事件 |
 
 SQLite 启用外键与 WAL。`apps/server/migrations/` 保存按序应用的完整历史；通过新增迁移升级已有数据，不删除旧迁移。备份和恢复步骤见[数据恢复](troubleshooting.md)。
 
-应用不使用群级路由；未配置主会话模型时保留明确 @ 的直接执行方式。
+应用支持渐进双模式：未配置对话模型时可直接创建 Bot 与群组，通过私聊或明确 `@` 触发本地 Agent 直接执行；配置对话模型（支持云端服务或本机 loopback OpenAI 兼容服务如 Ollama）后自动升级为每 Bot 独立注意力、长期记忆与持续目标协同模式。
 
 ## 当前范围
 

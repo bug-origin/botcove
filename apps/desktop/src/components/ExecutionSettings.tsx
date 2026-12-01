@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@heroui/react';
-import type { ExecutionPermissionMode, ExecutionSettingsView } from '@openbot/shared';
+import {
+  providerLabel,
+  type ExecutionPermissionMode,
+  type ExecutionSettingsView,
+} from '@botcove/shared';
 import { ApiError, request, type Connection } from '../lib/client';
 
 export function ExecutionSettings({
@@ -92,7 +96,7 @@ export function ExecutionSettings({
           {settings.providers.map((provider) => (
             <p key={`${provider.bridgeId}:${provider.provider}`}>
               <strong>
-                {provider.provider === 'codex' ? 'Codex' : 'Claude Code'} · {provider.bridgeName}
+                {providerLabel[provider.provider]} · {provider.bridgeName}
               </strong>
               {'：'}
               {provider.reason || (provider.autoMode ? '支持自动模式' : '使用逐次确认')}

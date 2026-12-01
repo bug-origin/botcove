@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import type { Message, WorkArtifact, WorkGoal } from '@openbot/shared';
+import type { Message, WorkArtifact, WorkGoal } from '@botcove/shared';
 import type { Store } from '../store.js';
 import { ProjectFacts } from './project-facts.js';
 import { goalSelect, artifactSelect } from './work-records.js';

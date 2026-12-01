@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, BridgeCommand } from '@openbot/shared';
+import type { AgentJob, BridgeCommand } from '@botcove/shared';
 import { buildTurnInput } from '../../apps/bridge/src/prompt';
 import { createApp } from '../../apps/server/src/app';
 import {
@@ -55,7 +55,7 @@ async function api(method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unkn
 }
 async function setup(model: CoordinatorModel, path?: string) {
   if (!path) {
-    const dir = mkdtempSync(join(tmpdir(), 'openbot-coordinator-'));
+    const dir = mkdtempSync(join(tmpdir(), 'botcove-coordinator-'));
     directories.push(dir);
     path = join(dir, 'db.sqlite');
   }
@@ -294,7 +294,7 @@ it('starts work without exposing execution provider choices and accepts only rev
       goal: data.event.message.content,
       resourceMode: 'read',
       resourceKey:
-        data.event.message.content === 'A' ? '/tmp/openbot-project-a' : '/tmp/openbot-project-b',
+        data.event.message.content === 'A' ? '/tmp/botcove-project-a' : '/tmp/botcove-project-b',
     });
   });
   const g = await group([await bot()]);
@@ -307,8 +307,8 @@ it('starts work without exposing execution provider choices and accepts only rev
   expect(jobs().every((j) => j.session === null)).toBe(true);
   expect(jobs().every((j) => j.permissionMode === 'auto')).toBe(true);
   expect(jobs().map((j) => j.executionDirectory)).toEqual([
-    '/tmp/openbot-project-a',
-    '/tmp/openbot-project-b',
+    '/tmp/botcove-project-a',
+    '/tmp/botcove-project-b',
   ]);
   await message(g, '聊一下');
   await idle();

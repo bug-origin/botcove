@@ -12,8 +12,8 @@ import type {
   NativeRequestSpec,
   Provider,
   Task,
-} from '@openbot/shared';
-import { resolveMentions } from '@openbot/shared';
+} from '@botcove/shared';
+import { resolveMentions } from '@botcove/shared';
 import type { Store } from './store.js';
 import { UiService, uiFromText } from './host/ui.js';
 import { NativeRequests } from './host/native.js';
@@ -27,7 +27,7 @@ import { TaskResources } from './work/task-resources.js';
 import { WorkGoals } from './work/work-goals.js';
 import { ProjectFacts, type ProjectFact } from './work/project-facts.js';
 import { WorkArtifacts } from './work/work-artifacts.js';
-import type { WorkArtifact } from '@openbot/shared';
+import type { WorkArtifact } from '@botcove/shared';
 import { BotDelegations } from './bot/bot-delegations.js';
 type Link = { info: BridgeInfo; send: (command: BridgeCommand) => void; close: () => void };
 export class Runtime {
@@ -66,8 +66,8 @@ export class Runtime {
     this.artifacts = new WorkArtifacts(store);
     this.ui = new UiService(store, changed, (message) => this.accept(message));
     this.native = new NativeRequests(store, changed, (taskId, leaseId, requestId, response) => {
-      const botId = this.store.snapshot().tasks.find((t) => t.id === taskId)?.botId;
-      const bot = this.store.snapshot().bots.find((b) => b.id === botId);
+      const botId = this.store.getTask(taskId)?.botId;
+      const bot = botId ? this.store.getBot(botId) : undefined;
       const link = bot?.bridgeId ? this.links.get(bot.bridgeId) : undefined;
       if (!link || !this.running(link.info.id, taskId, leaseId))
         throw Object.assign(new Error('本地执行连接已断开，当前请求无法继续。'), {
@@ -96,7 +96,7 @@ export class Runtime {
             contextIds,
             options,
           );
-          return this.store.snapshot().tasks.find((t) => t.id === ids[0]);
+          return ids[0] ? this.store.getTask(ids[0]) : undefined;
         },
         change: (id, instruction, version, sourceId) =>
           this.changeTask(id, instruction, version, sourceId),
@@ -107,7 +107,7 @@ export class Runtime {
           this.ui.publish(message.groupId, botId, document, message.id),
         published: (message) => this.accept(message),
         providers: (botId) => {
-          const bot = this.store.snapshot().bots.find((b) => b.id === botId);
+          const bot = this.store.getBot(botId);
           return (
             (bot?.bridgeId ? this.links.get(bot.bridgeId)?.info.providers : [])
               ?.filter((p) => p.available && p.provider === bot?.provider)
@@ -197,29 +197,54 @@ export class Runtime {
   attach(info: BridgeInfo, send: Link['send'], close: Link['close']) {
     if (this.links.has(info.id)) throw new Error('Bridge 已连接，拒绝重复连接');
     this.links.set(info.id, { info, send, close });
-    this.store.db.transaction(() => {
-      for (const bot of this.store.snapshot().bots) {
-        const available = bot.bridgeId ? [] : this.availableBridges(bot.provider);
-        const bridgeId = bot.bridgeId ?? (available.length === 1 ? available[0].id : null);
-        if (bridgeId && (!bot.bridgeId || bridgeId === info.id))
-          this.store.db
-            .prepare('UPDATE bots SET bridge_id=?,status=? WHERE id=?')
-            .run(bridgeId, this.ready({ ...bot, bridgeId }) ? 'idle' : 'offline', bot.id);
-      }
-    })();
+    this.reconcileBridgeBots(info.id);
     this.changed();
     this.schedule();
+  }
+  private reconcileBridgeBots(bridgeId: string) {
+    this.store.db.transaction(() => {
+      for (const bot of this.store.listBots()) {
+        const available = bot.bridgeId ? [] : this.availableBridges(bot.provider);
+        const nextBridgeId = bot.bridgeId ?? (available.length === 1 ? available[0].id : null);
+        if (nextBridgeId && (!bot.bridgeId || nextBridgeId === bridgeId)) {
+          const isReady = this.ready({ ...bot, bridgeId: nextBridgeId });
+          const nextStatus = isReady ? (bot.status === 'offline' ? 'idle' : bot.status) : 'offline';
+          this.store.db
+            .prepare('UPDATE bots SET bridge_id=?,status=? WHERE id=?')
+            .run(nextBridgeId, nextStatus, bot.id);
+        }
+      }
+    })();
+  }
+  updateBridgeProviders(bridgeId: string, providers: BridgeInfo['providers']) {
+    const link = this.links.get(bridgeId);
+    if (!link) return;
+    link.info = { ...link.info, providers };
+    this.reconcileBridgeBots(bridgeId);
+    this.changed();
+    this.schedule();
+  }
+  refreshBridges() {
+    let requested = 0;
+    for (const link of this.links.values()) {
+      try {
+        link.send({ type: 'refresh_providers' });
+        requested++;
+      } catch {
+        link.close();
+      }
+    }
+    return { requested };
   }
   detach(id: string) {
     if (this.closed) return;
     this.links.delete(id);
-    const s = this.store.snapshot();
+    const bots = this.store.listBots().filter((b) => b.bridgeId === id);
+    const activeTasks = this.store.listTasks({ statuses: ['running', 'cancelling'] });
     this.store.db.transaction(() => {
-      for (const b of s.bots.filter((b) => b.bridgeId === id)) {
+      for (const b of bots) {
         this.store.db.prepare("UPDATE bots SET status='offline' WHERE id=?").run(b.id);
-        for (const t of s.tasks.filter(
-          (t) => t.botId === b.id && ['running', 'cancelling'].includes(t.status),
-        )) {
+        for (const t of activeTasks.filter((t) => t.botId === b.id)) {
           this.clearCancel(t.id);
           this.store.db
             .prepare("UPDATE tasks SET status='failed',finished_at=?,error=? WHERE id=?")
@@ -254,11 +279,7 @@ export class Runtime {
                 'SELECT id FROM worker_runs WHERE task_id=? ORDER BY started_at DESC,rowid DESC LIMIT 1',
               )
               .get(t.id) as { id: string } | undefined;
-            if (run)
-              this.conversations?.complete(
-                this.store.snapshot().tasks.find((task) => task.id === t.id)!,
-                run.id,
-              );
+            if (run) this.conversations?.complete(this.store.getTask(t.id)!, run.id);
           }
           this.note(
             t.groupId,
@@ -271,21 +292,18 @@ export class Runtime {
     this.changed();
   }
   bind(botId: string, bridgeId: string) {
-    const bot = this.store.snapshot().bots.find((b) => b.id === botId);
+    const bot = this.store.getBot(botId);
     if (!bot) throw Object.assign(new Error('Bot 不存在'), { statusCode: 404 });
     this.configureExecution(botId, bot.provider, bridgeId);
   }
   configureExecution(botId: string, provider: Provider, selectedBridge?: string) {
-    const bot = this.store.snapshot().bots.find((b) => b.id === botId);
+    const bot = this.store.getBot(botId);
     if (!bot) throw Object.assign(new Error('Bot 不存在'), { statusCode: 404 });
     if (
-      this.store
-        .snapshot()
-        .tasks.some(
-          (t) =>
-            t.botId === botId &&
-            ['queued', 'running', 'cancelling', 'reviewing'].includes(t.status),
-        )
+      this.store.listTasks({
+        botId,
+        statuses: ['queued', 'running', 'cancelling', 'reviewing'],
+      }).length > 0
     )
       throw Object.assign(new Error('请先完成或停止当前任务，再修改执行设置'), { statusCode: 409 });
     const bridgeId = this.creationBridge(provider, selectedBridge);
@@ -304,12 +322,9 @@ export class Runtime {
     this.store.db
       .prepare('INSERT OR IGNORE INTO collaboration_chains(id,max_rounds) VALUES(?,?)')
       .run(chain, this.maxRounds);
-    const directBotId = this.store
-      .snapshot()
-      .groups.find((g) => g.id === message.groupId)?.directBotId;
+    const group = this.store.getGroup(message.groupId);
+    const directBotId = group?.directBotId;
     if (this.coordinator) {
-      const state = this.store.snapshot();
-      const group = state.groups.find((g) => g.id === message.groupId);
       if (!group || message.senderType === 'system') return;
       if (message.senderType === 'human') {
         this.deliver(message, directBotId ? [directBotId] : group.botIds, chain);
@@ -337,18 +352,17 @@ export class Runtime {
       this.enqueue(message, ids, chain, 1);
       return;
     }
-    const group = this.store.snapshot().groups.find((g) => g.id === message.groupId);
+    const group = this.store.getGroup(message.groupId);
     for (const id of new Set(ids))
       if (group?.botIds.includes(id)) this.conversations.receive(message, id);
     this.changed();
   }
   retryMessage(id: string, botId?: string) {
-    const message = this.store
-      .snapshot()
-      .messages.find(
-        (m) =>
-          m.id === id && (m.senderType === 'human' || (this.coordinator && m.senderType === 'bot')),
-      );
+    const found = this.store.getMessage(id);
+    const message =
+      found && (found.senderType === 'human' || (this.coordinator && found.senderType === 'bot'))
+        ? found
+        : undefined;
     if (!message) throw Object.assign(new Error('可重试的消息不存在'), { statusCode: 404 });
     if (!this.conversations) throw Object.assign(new Error('持续对话未启用'), { statusCode: 409 });
     const retried = this.conversations.retry(message, botId);
@@ -368,11 +382,11 @@ export class Runtime {
       .prepare('SELECT * FROM collaboration_chains WHERE id=?')
       .get(chainId) as { stopped: number; calls: number; max_rounds: number; max_calls: number };
     if (!chain || chain.stopped) return [];
-    const s = this.store.snapshot(),
-      group = s.groups.find((g) => g.id === message.groupId);
+    const group = this.store.getGroup(message.groupId);
     if (!group) return [];
+    const botsById = new Map(this.store.listBots().map((b) => [b.id, b]));
     const targets = [...new Set(ids)]
-      .map((id) => s.bots.find((b) => b.id === id))
+      .map((id) => botsById.get(id))
       .filter((b): b is Bot =>
         Boolean(b && group.botIds.includes(b.id) && b.id !== message.senderId),
       );
@@ -466,7 +480,7 @@ export class Runtime {
           );
       }
       if (this.conversations) {
-        const all = s.messages.filter((m) => m.groupId === group.id);
+        const all = this.store.listMessages(group.id);
         const boundary = all.findIndex((m) => m.id === message.id);
         const before = all.slice(0, boundary + 1);
         const selected = new Set(contextIds.filter((id) => before.some((m) => m.id === id)));
@@ -495,7 +509,7 @@ export class Runtime {
       }
       created.push(id);
       if (this.coordinator) {
-        const task = this.store.snapshot().tasks.find((t) => t.id === id)!;
+        const task = this.store.getTask(id)!;
         this.pipelines.assign(task, goal ?? message.content, options?.pipelineId);
         this.contracts.plan(
           task,
@@ -516,11 +530,10 @@ export class Runtime {
     });
   }
   private pump() {
-    for (const bot of this.store.snapshot().bots) {
-      for (const task of this.store
-        .snapshot()
-        .tasks.filter((t) => t.botId === bot.id && t.status === 'queued')) {
-        const s = this.store.snapshot();
+    const bots = this.store.listBots();
+    const botsById = new Map(bots.map((b) => [b.id, b]));
+    for (const bot of bots) {
+      for (const task of this.store.listTasks({ botId: bot.id, statuses: ['queued'] })) {
         const worker = this.store.db
           .prepare('SELECT provider,resource_key FROM task_workers WHERE task_id=?')
           .get(task.id) as { provider: Provider; resource_key: string } | undefined;
@@ -534,14 +547,11 @@ export class Runtime {
               "UPDATE tasks SET status='failed',error='任务已达到执行预算，需要用户明确调整计划',finished_at=? WHERE id=?",
             )
             .run(new Date().toISOString(), task.id);
-          this.conversations?.complete(
-            this.store.snapshot().tasks.find((t) => t.id === task.id)!,
-            `budget:${randomUUID()}`,
-          );
+          this.conversations?.complete(this.store.getTask(task.id)!, `budget:${randomUUID()}`);
           this.changed();
           continue;
         }
-        const active = s.tasks.filter((t) => ['running', 'cancelling'].includes(t.status));
+        const active = this.store.listTasks({ statuses: ['running', 'cancelling'] });
         if (this.coordinator && this.resources.writerBusy(task, active)) continue;
         if (
           active.filter((t) => t.botId === bot.id).length >=
@@ -549,9 +559,7 @@ export class Runtime {
         )
           continue;
         if (this.coordinator) {
-          const onDevice = active.filter(
-            (t) => s.bots.find((b) => b.id === t.botId)?.bridgeId === bot.bridgeId,
-          );
+          const onDevice = active.filter((t) => botsById.get(t.botId)?.bridgeId === bot.bridgeId);
           if (onDevice.length >= this.workerLimits.perBridge) continue;
           const resource = worker?.resource_key ?? '*';
           const conflict = onDevice.some((t) => {
@@ -571,7 +579,7 @@ export class Runtime {
           });
           if (conflict) continue;
         }
-        const group = s.groups.find((g) => g.id === task.groupId);
+        const group = this.store.getGroup(task.groupId);
         const chain = this.store.db
           .prepare('SELECT stopped FROM collaboration_chains WHERE id=?')
           .get(task.correlationId) as { stopped: number } | undefined;
@@ -599,10 +607,7 @@ export class Runtime {
                 new Date().toISOString(),
                 task.id,
               );
-            this.conversations?.complete(
-              this.store.snapshot().tasks.find((t) => t.id === task.id)!,
-              `workspace:${randomUUID()}`,
-            );
+            this.conversations?.complete(this.store.getTask(task.id)!, `workspace:${randomUUID()}`);
             this.changed();
             continue;
           }
@@ -644,7 +649,7 @@ export class Runtime {
               )
               .get(task.id, spec.thread_id) as { accepted_version: number } | undefined)
           : undefined;
-        const all = s.messages.filter((m) => m.groupId === group.id);
+        const all = spec ? [] : this.store.listMessages(group.id);
         const end = all.findIndex((m) => m.id === meta.sourceMessageId);
         const cursor = session?.lastMessageId
           ? all.findIndex((m) => m.id === session.lastMessageId)
@@ -723,14 +728,11 @@ export class Runtime {
             );
           if (task.goalId)
             this.goals.attention(task.goalId, '执行资料或交付版本已变化，需要重新安排');
-          this.conversations?.complete(
-            this.store.snapshot().tasks.find((t) => t.id === task.id)!,
-            `context:${randomUUID()}`,
-          );
+          this.conversations?.complete(this.store.getTask(task.id)!, `context:${randomUUID()}`);
           this.changed();
           continue;
         }
-        const currentTask = this.store.snapshot().tasks.find((t) => t.id === task.id)!;
+        const currentTask = this.store.getTask(task.id)!;
         const job: AgentJob = {
           permissionMode: this.executionPermissionMode,
           executionDirectory: this.resources.directory(task.id),
@@ -740,7 +742,7 @@ export class Runtime {
           leaseId,
           bot: { ...bot, provider },
           group,
-          members: s.bots
+          members: bots
             .filter((b) => group.botIds.includes(b.id))
             .map((b) => ({ id: b.id, name: b.name, description: b.description })),
           messages,
@@ -759,9 +761,8 @@ export class Runtime {
     }
   }
   private running(bridgeId: string, taskId: string, leaseId: string) {
-    const s = this.store.snapshot(),
-      task = s.tasks.find((t) => t.id === taskId);
-    const bot = s.bots.find((b) => b.id === task?.botId);
+    const task = this.store.getTask(taskId);
+    const bot = task ? this.store.getBot(task.botId) : undefined;
     const meta = this.store.db
       .prepare('SELECT lease_id,source_message_id FROM task_runtime WHERE task_id=?')
       .get(taskId) as { lease_id: string; source_message_id: string } | undefined;
@@ -1005,9 +1006,7 @@ export class Runtime {
         .prepare('UPDATE bots SET status=? WHERE id=?')
         .run(
           this.coordinator &&
-            this.store
-              .snapshot()
-              .tasks.some((t) => t.botId === bot.id && ['running', 'cancelling'].includes(t.status))
+            this.store.listTasks({ botId: bot.id, statuses: ['running', 'cancelling'] }).length > 0
             ? 'working'
             : status === 'failed'
               ? 'error'
@@ -1039,10 +1038,7 @@ export class Runtime {
           this.store.db
             .prepare("UPDATE task_workers SET review='pending' WHERE task_id=?")
             .run(task.id);
-        this.conversations.complete(
-          this.store.snapshot().tasks.find((t) => t.id === task.id)!,
-          event.leaseId,
-        );
+        this.conversations.complete(this.store.getTask(task.id)!, event.leaseId);
         return;
       }
       if (status === 'completed' && task.status !== 'cancelling') {
@@ -1066,11 +1062,10 @@ export class Runtime {
         }
       }
       if (task.execution && this.conversations) {
-        const finished = this.store.snapshot().tasks.find((t) => t.id === task.id)!;
+        const finished = this.store.getTask(task.id)!;
         if (!published && status === 'completed' && text.trim() && task.status !== 'cancelling') {
-          const members =
-            this.store.snapshot().groups.find((g) => g.id === task.groupId)?.botIds ?? [];
-          const mentions = resolveMentions(text, this.store.snapshot().bots).filter(
+          const members = this.store.getGroup(task.groupId)?.botIds ?? [];
+          const mentions = resolveMentions(text, this.store.listBots()).filter(
             (id) => id !== bot.id && members.includes(id),
           );
           if (mentions.length) {
@@ -1107,7 +1102,7 @@ export class Runtime {
             senderId: bot.id,
             senderType: 'bot',
             content: text,
-            mentions: resolveMentions(text, this.store.snapshot().bots),
+            mentions: resolveMentions(text, this.store.listBots()),
             replyTo: meta.source_message_id,
             timestamp: new Date().toISOString(),
             messageType: 'text',
@@ -1130,7 +1125,7 @@ export class Runtime {
     this.schedule();
   }
   taskStatus(id: string) {
-    const task = this.store.snapshot().tasks.find((t) => t.id === id);
+    const task = this.store.getTask(id);
     if (!task) throw Object.assign(new Error('任务不存在'), { statusCode: 404 });
     return { task, summary: formatTaskStatus(task) };
   }
@@ -1147,7 +1142,6 @@ export class Runtime {
     return result;
   }
   resumeTask(id: string, instruction: string, expectedVersion: number) {
-    const state = this.store.snapshot();
     const task = this.taskStatus(id).task;
     const latest = this.store.db
       .prepare(
@@ -1156,14 +1150,14 @@ export class Runtime {
       .get(id) as { status: string } | undefined;
     if (task.status !== 'failed' || latest?.status !== 'unknown')
       throw Object.assign(new Error('只有执行结果未知的中断任务可以恢复'), { statusCode: 409 });
-    if (!state.groups.some((g) => g.id === task.groupId && g.botIds.includes(task.botId)))
+    const group = this.store.getGroup(task.groupId);
+    if (!group?.botIds.includes(task.botId))
       throw Object.assign(new Error('Bot 已离开这项工作所属的群组'), { statusCode: 409 });
     const origin = this.store.db
       .prepare('SELECT source_message_id FROM task_runtime WHERE task_id=?')
       .get(id) as { source_message_id: string };
-    const source = state.messages.find(
-      (m) => m.id === origin.source_message_id && m.groupId === task.groupId,
-    );
+    const foundSource = this.store.getMessage(origin.source_message_id);
+    const source = foundSource?.groupId === task.groupId ? foundSource : undefined;
     if (!source)
       throw Object.assign(new Error('原始工作消息不可用，无法恢复'), { statusCode: 409 });
     this.store.db.transaction(() => {
@@ -1220,7 +1214,7 @@ export class Runtime {
           statusCode: 409,
         });
     }
-    const bot = this.store.snapshot().bots.find((b) => b.id === task.botId)!;
+    const bot = this.store.getBot(task.botId)!;
     const spec = this.store.db
       .prepare('SELECT thread_id FROM task_specs WHERE task_id=?')
       .get(id) as { thread_id: string | null };
@@ -1368,7 +1362,7 @@ export class Runtime {
       .all(id) as { task_id: string }[])
       this.stopTask(child.task_id);
   }
-  private cancelExecution(task: import('@openbot/shared').Task) {
+  private cancelExecution(task: import('@botcove/shared').Task) {
     this.store.db.prepare("UPDATE tasks SET status='cancelling' WHERE id=?").run(task.id);
     this.store.db
       .prepare("UPDATE worker_runs SET status='cancelling' WHERE task_id=? AND status='running'")
@@ -1376,7 +1370,7 @@ export class Runtime {
     this.store.db
       .prepare("UPDATE task_approvals SET status='cancelled' WHERE task_id=? AND status='pending'")
       .run(task.id);
-    const bot = this.store.snapshot().bots.find((b) => b.id === task.botId)!;
+    const bot = this.store.getBot(task.botId)!;
     const meta = this.store.db
       .prepare('SELECT lease_id FROM task_runtime WHERE task_id=?')
       .get(task.id) as { lease_id: string };
@@ -1398,8 +1392,8 @@ export class Runtime {
   approve(id: string, decision: 'accept' | 'decline') {
     const a = this.store.db.prepare('SELECT * FROM task_approvals WHERE id=?').get(id) as
       { task_id: string; request_id: string; status: string } | undefined;
-    const task = this.store.snapshot().tasks.find((t) => t.id === a?.task_id);
-    const bot = this.store.snapshot().bots.find((b) => b.id === task?.botId);
+    const task = a ? this.store.getTask(a.task_id) : undefined;
+    const bot = task ? this.store.getBot(task.botId) : undefined;
     if (!a || a.status !== 'pending' || task?.status !== 'running' || !bot?.bridgeId)
       throw Object.assign(new Error('审批已过期或任务已停止'), { statusCode: 409 });
     const meta = this.store.db
@@ -1431,7 +1425,7 @@ export class Runtime {
     if (!chain) throw Object.assign(new Error('协作链不存在'), { statusCode: 404 });
     this.store.db.prepare('UPDATE collaboration_chains SET stopped=1 WHERE id=?').run(id);
     if (this.conversations)
-      for (const task of this.store.snapshot().tasks.filter((t) => t.correlationId === id))
+      for (const task of this.store.listTasks({ correlationId: id }))
         this.conversations.cancelDelegations(task.id);
     this.store.db
       .prepare(
@@ -1443,13 +1437,10 @@ export class Runtime {
         "UPDATE task_changes SET status='cancelled' WHERE task_id IN (SELECT id FROM tasks WHERE correlation_id=?) AND status IN ('pending','ready','interrupted')",
       )
       .run(id);
-    for (const t of this.store
-      .snapshot()
-      .tasks.filter(
-        (t) =>
-          t.correlationId === id &&
-          ['queued', 'running', 'cancelling', 'reviewing'].includes(t.status),
-      )) {
+    for (const t of this.store.listTasks({
+      correlationId: id,
+      statuses: ['queued', 'running', 'cancelling', 'reviewing'],
+    })) {
       if (['queued', 'reviewing'].includes(t.status)) {
         this.store.db
           .prepare("UPDATE tasks SET status='cancelled',finished_at=? WHERE id=?")
@@ -1462,7 +1453,7 @@ export class Runtime {
           "UPDATE task_approvals SET status='cancelled' WHERE task_id=? AND status='pending'",
         )
         .run(t.id);
-      const bot = this.store.snapshot().bots.find((b) => b.id === t.botId)!;
+      const bot = this.store.getBot(t.botId)!;
       const meta = this.store.db
         .prepare('SELECT lease_id FROM task_runtime WHERE task_id=?')
         .get(t.id) as { lease_id: string };

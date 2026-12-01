@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, BridgeCommand, Snapshot } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, Snapshot } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import type {
   CoordinatorMessage,
@@ -74,7 +74,7 @@ function finish(job: AgentJob, text = '实际测试适配器输出') {
   event(job, { type: 'result', status: 'completed', text });
 }
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-runtime-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-runtime-'));
   commands = [];
   bridgeId = randomUUID();
 });

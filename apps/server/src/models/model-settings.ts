@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { ModelProvider, ModelSettingsView } from '@openbot/shared';
+import type { ModelProvider, ModelSettingsView } from '@botcove/shared';
 import type { BrainConfig } from '../config.js';
 import { modelProviders, normalizeModelUrl } from './model-providers.js';
 

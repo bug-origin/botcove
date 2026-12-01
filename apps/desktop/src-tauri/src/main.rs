@@ -1,4 +1,4 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 fn main() {
-    openbot_desktop_lib::run()
+    botcove_desktop_lib::run()
 }

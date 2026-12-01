@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../../apps/server/src/app';
-import type { AgentJob, BridgeCommand } from '@openbot/shared';
+import type { AgentJob, BridgeCommand } from '@botcove/shared';
 import { executionModel, testModelConfig } from './model-fixtures';
 
 test('opens a persistent one-to-one chat from a bot and replies without @ or group routing', async ({
   page,
 }) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-direct-chat-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-direct-chat-'));
   const token = randomUUID();
   const bridgeId = randomUUID();
   const instance = await createApp({
@@ -38,8 +38,8 @@ test('opens a persistent one-to-one chat from a bot and replies without @ or gro
   try {
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

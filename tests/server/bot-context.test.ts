@@ -17,7 +17,7 @@ const directories: string[] = [];
 const signal = () => new AbortController().signal;
 const options = { windowTokens: 18000, reserveTokens: 3000, toolTokens: 500 };
 function fixture(count = 1, content = (i: number) => `记录 ${i}`) {
-  const dir = mkdtempSync(join(tmpdir(), 'openbot-context-'));
+  const dir = mkdtempSync(join(tmpdir(), 'botcove-context-'));
   directories.push(dir);
   const path = join(dir, 'db.sqlite');
   store = createStore(path);

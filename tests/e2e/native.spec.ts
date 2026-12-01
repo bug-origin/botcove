@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../../apps/server/src/app';
-import type { AgentJob, BridgeCommand } from '@openbot/shared';
+import type { AgentJob, BridgeCommand } from '@botcove/shared';
 import { executionModel, testModelConfig } from './model-fixtures';
 
 test('native questions and permissions round-trip inside the group without spawning a new execution', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-native-browser-')),
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-native-browser-')),
     token = randomUUID(),
     bridgeId = randomUUID();
   const instance = await createApp({
@@ -48,8 +48,8 @@ test('native questions and permissions round-trip inside the group without spawn
   try {
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

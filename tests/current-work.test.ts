@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Group, Snapshot, Task, WorkGoal } from '@openbot/shared';
+import type { Group, Snapshot, Task, WorkGoal } from '@botcove/shared';
 import { currentWork } from '../apps/desktop/src/lib/currentWork';
 
 const group: Group = {

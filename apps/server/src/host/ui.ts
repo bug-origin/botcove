@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type { Message } from '@openbot/shared';
+import type { Message } from '@botcove/shared';
 import {
   validateDocument,
   resolve,
@@ -10,8 +10,8 @@ import {
   fieldError,
   withComputed,
   compileDocument,
-} from '@openbot/shared/ui';
-import type { ActionEnvelope, RenderDocument, Scope, State, Value } from '@openbot/shared/ui/types';
+} from '@botcove/shared/ui';
+import type { ActionEnvelope, RenderDocument, Scope, State, Value } from '@botcove/shared/ui/types';
 import type { Store } from '../store.js';
 
 type Policy = { kind: 'reply' } | { kind: 'choose_bots'; options: Record<string, string[]> };
@@ -310,7 +310,7 @@ export class UiService {
 export function uiFromText(
   text: string,
 ): { document: RenderDocument; content: string } | undefined {
-  const fenced = /```(?:opsique-ui(?:\/0\.1)?|openbot-ui)\s*\n([\s\S]*?)\n```/i.exec(text);
+  const fenced = /```(?:opsique-ui(?:\/0\.1)?|botcove-ui)\s*\n([\s\S]*?)\n```/i.exec(text);
   const raw = fenced?.[1] ?? (text.trim().startsWith('{') ? text.trim() : null);
   if (!raw) return;
   let parsed: unknown;

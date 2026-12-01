@@ -1,1 +1,1 @@
-export * from '@openbot/shared/ui';
+export * from '@botcove/shared/ui';

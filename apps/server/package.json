@@ -1,5 +1,5 @@
 {
-  "name": "@openbot/server",
+  "name": "@botcove/server",
   "version": "1.0.4",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
   "dependencies": {
     "@fastify/cors": "^11.1.0",
     "@fastify/websocket": "^11.2.0",
-    "@openbot/shared": "*",
+    "@botcove/shared": "*",
     "better-sqlite3": "^12.4.1",
     "fastify": "^5.6.1",
     "zod": "^4.6.7"

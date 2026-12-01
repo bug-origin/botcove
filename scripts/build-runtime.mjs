@@ -46,7 +46,7 @@ await writeFile(
   join(output, 'version.json'),
   JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch }),
 );
-await cp(join(root, 'LICENSE'), join(output, 'OPENBOT-LICENSE'));
+await cp(join(root, 'LICENSE'), join(output, 'BOTCOVE-LICENSE'));
 await cp(join(root, 'THIRD_PARTY_NOTICES.md'), join(output, 'THIRD_PARTY_NOTICES.md'));
 await writeDependencyNotices(join(output, 'THIRD_PARTY_LICENSES.txt'));
 // Retain the embedded runtime's license alongside the redistributed executable.

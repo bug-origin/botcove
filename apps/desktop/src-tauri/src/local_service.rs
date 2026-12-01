@@ -51,7 +51,7 @@ impl LocalService {
         let mut command = Command::new(executable);
         command
             .arg(resources.join("host.mjs"))
-            .env("OPENBOT_DATA_DIR", &directory)
+            .env("BOTCOVE_DATA_DIR", &directory)
             .env_remove("NODE_OPTIONS")
             .env_remove("NODE_PATH")
             .current_dir(&directory)
@@ -65,7 +65,7 @@ impl LocalService {
         }
         let mut child = command
             .spawn()
-            .map_err(|_| "无法启动内置服务，请重新安装 Personal OpenBot Group")?;
+            .map_err(|_| "无法启动内置服务，请重新安装 Botcove")?;
         let output = child.stdout.take().ok_or("无法读取本地服务状态")?;
         let (send, receive) = mpsc::channel();
         thread::spawn(move || {
@@ -89,7 +89,7 @@ impl LocalService {
             }
             _ => {
                 stop(&mut child);
-                Err("本地服务启动失败，请点击重试或重新打开 Personal OpenBot Group".into())
+                Err("本地服务启动失败，请点击重试或重新打开 Botcove".into())
             }
         }
     }
@@ -127,7 +127,7 @@ pub async fn local_service(
     {
         if let (Ok(url), Ok(token)) = (
             std::env::var("VITE_SERVER_URL"),
-            std::env::var("VITE_OPENBOT_TOKEN"),
+            std::env::var("VITE_BOTCOVE_TOKEN"),
         ) {
             if url.starts_with("http://127.0.0.1:") && token.len() >= 24 {
                 return Ok(Connection { url, token });

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, BridgeCommand } from '@openbot/shared';
+import type { AgentJob, BridgeCommand } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import { TaskContracts } from '../../apps/server/src/work/task-contracts';
 import { testModelConfig } from './model-fixtures';
@@ -11,7 +11,7 @@ import { testModelConfig } from './model-fixtures';
 test('shows task health in activity records while worker reports stay out of chat', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-health-browser-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-health-browser-'));
   const token = randomUUID();
   const commands: BridgeCommand[] = [];
   const errors: string[] = [];
@@ -101,8 +101,8 @@ test('shows task health in activity records while worker reports stay out of cha
     );
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

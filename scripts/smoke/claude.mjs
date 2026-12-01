@@ -7,13 +7,13 @@ import { spawn } from 'node:child_process';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { createApp } from '../../apps/server/src/app.ts';
 import { resolve as resolveValue } from '../../packages/shared/src/ui/engine.ts';
-const directory = await realpath(await mkdtemp(join(tmpdir(), 'openbot-claude-smoke-')));
+const directory = await realpath(await mkdtemp(join(tmpdir(), 'botcove-claude-smoke-')));
 const token = randomBytes(32).toString('hex'),
   bridgeToken = randomBytes(32).toString('hex');
 const marker = 'CLAUDE_' + randomBytes(6).toString('hex');
 await writeFile(
   join(directory, 'README.md'),
-  `# OpenBot Claude Verification\n\n验证暗号：${marker}\n`,
+  `# Botcove Claude Verification\n\n验证暗号：${marker}\n`,
 );
 const instance = await createApp({
   databasePath: join(directory, 'db.sqlite'),
@@ -60,8 +60,8 @@ const bridge = spawn(process.execPath, ['--import', 'tsx', 'apps/bridge/src/inde
   cwd: resolve('.'),
   env: {
     ...process.env,
-    OPENBOT_SERVER_URL: url,
-    OPENBOT_BRIDGE_TOKEN: bridgeToken,
+    BOTCOVE_SERVER_URL: url,
+    BOTCOVE_BRIDGE_TOKEN: bridgeToken,
     DEEPSEEK_API_KEY: '',
   },
   stdio: ['ignore', 'ignore', 'ignore'],

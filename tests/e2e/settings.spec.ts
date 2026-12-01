@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../../apps/server/src/app';
 
-test('requires model setup at creation and execution entry points, including existing workspaces', async ({
+test('allows zero-API-key local agent bot and group creation in direct mode', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-setup-gate-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-direct-mode-'));
   const token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -16,68 +16,39 @@ test('requires model setup at creation and execution entry points, including exi
     clientOrigin: 'http://127.0.0.1:1421',
   });
   try {
-    // Existing records must not let an unconfigured workspace skip setup.
-    const bot = (
-      await instance.app.inject({
-        method: 'POST',
-        url: '/api/bots',
-        headers: { authorization: `Bearer ${token}` },
-        payload: { name: 'ExistingBot', provider: 'codex' },
-      })
-    ).json();
-    await instance.app.inject({
-      method: 'POST',
-      url: '/api/bots/' + bot.id + '/chat',
-      headers: { authorization: `Bearer ${token}` },
-      payload: {},
-    });
     await instance.app.listen({ host: '127.0.0.1', port: 0 });
     const url = `http://127.0.0.1:${(instance.app.server.address() as { port: number }).port}`;
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );
-    const mutations: string[] = [];
-    page.on('request', (request) => {
-      if (request.method() === 'POST') mutations.push(new URL(request.url()).pathname);
-    });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: '先配置对话模型' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: '消息内容' })).toHaveCount(0);
-    await expect(page.locator('.overview')).toHaveCount(0);
-    const entryPoints = [
-      page.getByRole('button', { name: '创建 Bot', exact: true }).first(),
-      page.getByRole('button', { name: '创建群组', exact: true }).first(),
-      page.getByRole('button', { name: '与 ExistingBot 单独聊天', exact: true }),
-      page.locator('.bridge-widget'),
-    ];
-    for (const entry of entryPoints) {
-      await entry.click();
-      await expect(page.getByRole('heading', { name: '对话模型', exact: true })).toBeVisible();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: '保存设置', exact: true })).toBeDisabled();
-    }
-    expect(mutations).toEqual([]);
-    expect(instance.store.snapshot().bots).toHaveLength(1);
-    expect(instance.store.snapshot().groups).toHaveLength(1);
-    expect(instance.store.snapshot().messages).toHaveLength(0);
+    await expect(
+      page.getByRole('heading', { name: '开始使用 Botcove', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText('本地直连模式 · @Bot 直接执行')).toBeVisible();
 
-    await page.reload();
-    await expect(page.getByRole('heading', { name: '先配置对话模型' })).toBeVisible();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByRole('button', { name: '配置对话模型', exact: true })).toBeVisible();
-    await expect(page.locator('.sidebar')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, -235, 0)');
-    await expect(page.locator('.view-container')).toHaveCSS('opacity', '1');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-    await page.screenshot({ path: testInfo.outputPath('model-setup-mobile.png') });
-    await page.getByRole('button', { name: '打开侧栏' }).click();
+    await page.getByRole('button', { name: '创建 Bot', exact: true }).first().click();
+    const botDialog = page.getByRole('dialog');
+    await botDialog.getByLabel('Bot 名称').fill('LocalCoder');
+    await botDialog.getByRole('button', { name: '创建 Bot', exact: true }).click();
+    await expect(botDialog).not.toBeVisible();
+    expect(instance.store.listBots()).toMatchObject([{ name: 'LocalCoder' }]);
+
     await page.getByRole('button', { name: '创建群组', exact: true }).first().click();
-    await expect(page.getByLabel('模型服务', { exact: true })).toBeVisible();
-    await expect(page.locator('.sidebar-scrim')).toHaveCount(0);
-    expect(mutations).toEqual([]);
+    const groupDialog = page.getByRole('dialog');
+    await groupDialog.getByLabel('群组名称').fill('本地开发群');
+    await groupDialog.getByRole('button', { name: /LocalCoder/ }).click();
+    await groupDialog.getByRole('button', { name: '创建群组', exact: true }).click();
+    await expect(groupDialog).not.toBeVisible();
+    await expect(page.getByRole('textbox', { name: '消息内容' })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.screenshot({ path: testInfo.outputPath('direct-mode-mobile.png') });
   } finally {
     await instance.app.close();
     rmSync(directory, { recursive: true, force: true });
@@ -87,7 +58,7 @@ test('requires model setup at creation and execution entry points, including exi
 test('starts empty and saves the selected Bot model after automatically loading the account list', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-settings-browser-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-settings-browser-'));
   const token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -102,8 +73,8 @@ test('starts empty and saves the selected Bot model after automatically loading 
   try {
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );
@@ -119,20 +90,16 @@ test('starts empty and saves the selected Bot model after automatically loading 
       });
     });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: '先配置对话模型', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '开始协作', exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: '开始使用 Botcove', exact: true }),
+    ).toBeVisible();
     await expect(page.locator('header.titlebar')).toHaveText('');
-    await expect(page.getByRole('button', { name: '聊天', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Bot', exact: true })).toHaveCount(0);
     await expect(page.locator('.sidebar-bot-section + .activity-nav')).toContainText('活动记录');
     await expect(page.locator('.view-container')).toHaveCSS('opacity', '1');
     await page.screenshot({ path: testInfo.outputPath('empty-workspace.png') });
 
-    await expect(page.getByRole('textbox', { name: '消息内容' })).toHaveCount(0);
     await page.getByRole('button', { name: '配置对话模型', exact: true }).click();
-    await expect(
-      page.getByText('请先填写 API Key、选择对话模型并保存', { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText('对话模型为可选项', { exact: false })).toBeVisible();
     await page.getByLabel('模型服务', { exact: true }).selectOption('openai');
     await expect(page.locator('#model-base-url')).toHaveValue('https://api.openai.com/v1');
     const key = 'isolated-browser-only-key';
@@ -150,9 +117,6 @@ test('starts empty and saves the selected Bot model after automatically loading 
     await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('设置保存失败，请重试');
     await expect(page.locator('.model-setup-next')).toHaveCount(0);
-    await page.getByRole('button', { name: '创建 Bot', exact: true }).first().click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(instance.store.snapshot().bots).toHaveLength(0);
     await page.unroute('**/api/settings/model');
     await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByText('已保存', { exact: true })).toBeVisible();
@@ -205,7 +169,7 @@ test('starts empty and saves the selected Bot model after automatically loading 
 test('saves and restores execution permission mode independently of model credentials', async ({
   page,
 }) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-permissions-browser-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-permissions-browser-'));
   const token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -217,8 +181,8 @@ test('saves and restores execution permission mode independently of model creden
     const url = `http://127.0.0.1:${(instance.app.server.address() as { port: number }).port}`;
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

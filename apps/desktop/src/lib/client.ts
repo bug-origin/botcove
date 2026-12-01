@@ -1,5 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
-import type { Snapshot } from '@openbot/shared';
+import type { Snapshot } from '@botcove/shared';
 export interface Connection {
   url: string;
   token: string;
@@ -25,12 +25,12 @@ export function initialConnection(): Connection {
   if (isTauri()) return { url: 'http://127.0.0.1', token: '' };
   return {
     url:
-      localStorage.getItem('openbot.server') ??
+      localStorage.getItem('botcove.server') ??
       import.meta.env.VITE_SERVER_URL ??
       'http://127.0.0.1:4310',
     token:
-      sessionStorage.getItem('openbot.token') ??
-      (import.meta.env.DEV ? (import.meta.env.VITE_OPENBOT_TOKEN ?? '') : ''),
+      sessionStorage.getItem('botcove.token') ??
+      (import.meta.env.DEV ? (import.meta.env.VITE_BOTCOVE_TOKEN ?? '') : ''),
   };
 }
 export class ApiError extends Error {

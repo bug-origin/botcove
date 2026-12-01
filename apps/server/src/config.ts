@@ -1,4 +1,4 @@
-import type { ModelProvider } from '@openbot/shared';
+import type { ModelProvider } from '@botcove/shared';
 import { modelProviders, normalizeModelUrl } from './models/model-providers.js';
 
 export interface BrainConfig {
@@ -32,8 +32,8 @@ export function readBrainConfig(env: NodeJS.ProcessEnv = process.env): BrainConf
 }
 
 export function readWorkerLimits(env: NodeJS.ProcessEnv = process.env) {
-  const perBot = Number(env.OPENBOT_WORKERS_PER_BOT ?? 2);
-  const perBridge = Number(env.OPENBOT_WORKERS_PER_DEVICE ?? 4);
+  const perBot = Number(env.BOTCOVE_WORKERS_PER_BOT ?? 2);
+  const perBridge = Number(env.BOTCOVE_WORKERS_PER_DEVICE ?? 4);
   if (
     !Number.isInteger(perBot) ||
     perBot < 1 ||

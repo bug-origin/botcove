@@ -1,0 +1,51 @@
+name: Bug Report
+description: 反馈程序缺陷、崩溃或本机 Agent 执行异常 / Report a bug or unexpected behavior
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请务必移除日志或截图中的 **API Key、令牌、个人绝对路径、聊天隐私内容与 CLI 账号信息**。
+        若涉及安全漏洞，请勿提交公开 Issue，改用仓库 **Security → Report a vulnerability**。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述 / What happened?
+      description: 清晰描述实际发生的行为与预期行为。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1. 打开 Botcove（本地直连模式 / 自主协同模式）
+        2. 创建 Bot / 群组并发送 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境 / Environment
+      placeholder: |
+        - OS: macOS 15.x (Apple Silicon)
+        - Botcove 版本或 commit: v1.0.4
+        - 运行方式: DMG 安装包 / npm run dev / npm run desktop
+        - 本地 Agent CLI 及版本: codex --version / claude --version
+        - 对话模型（如配置）: 未配置（本地直连）/ DeepSeek / OpenAI / Ollama ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或截图 / Sanitized logs
+      description: 可贴出脱敏后的终端输出或 service.log / bridge.log 关键片段。
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认 / Privacy check
+      options:
+        - label: 我已确认提交内容不包含真实 API Key、令牌、数据库文件或敏感个人路径。
+          required: true

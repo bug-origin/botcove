@@ -1,6 +1,6 @@
 # 动态卡片与渲染
 
-OpenBot 的声明式渲染器保留 `opsique-ui/0.1` 协议。组件、状态绑定、条件显示、公式、动画与图表实现保存在本仓库，不依赖原项目运行。来源与许可见 [PROVENANCE](../apps/desktop/src/renderer/PROVENANCE.md)。
+Botcove 的声明式渲染器保留 `opsique-ui/0.1` 协议。组件、状态绑定、条件显示、公式、动画与图表实现保存在本仓库，不依赖原项目运行。来源与许可见 [PROVENANCE](../apps/desktop/src/renderer/PROVENANCE.md)。
 
 ## 消息与交互
 

@@ -11,7 +11,7 @@ const overrides = {
 // Include all installed production dependencies, including lazily loaded renderers.
 export async function writeDependencyNotices(destination) {
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
-  const sections = ['OpenBot dependency notices\n\nDependencies retain their original licenses.'];
+  const sections = ['Botcove dependency notices\n\nDependencies retain their original licenses.'];
   const seen = new Set();
   for (const [location, entry] of Object.entries(lock.packages)) {
     if (!location.startsWith('node_modules/') || entry.dev || entry.link) continue;

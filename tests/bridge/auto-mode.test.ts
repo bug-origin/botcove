@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
-import type { AgentJob } from '@openbot/shared';
+import type { AgentJob } from '@botcove/shared';
 import { codexAutoMode, executionPolicy } from '../../apps/bridge/src/auto-mode';
 
 const directories: string[] = [];
@@ -10,7 +10,7 @@ afterEach(() => {
   for (const path of directories.splice(0)) rmSync(path, { recursive: true, force: true });
 });
 const directory = () => {
-  const path = realpathSync(mkdtempSync(join(tmpdir(), 'openbot-auto-')));
+  const path = realpathSync(mkdtempSync(join(tmpdir(), 'botcove-auto-')));
   directories.push(path);
   return path;
 };

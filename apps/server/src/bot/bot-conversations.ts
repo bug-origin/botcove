@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { resolveMentions, type Group, type Message, type Snapshot } from '@openbot/shared';
+import { resolveMentions, type Group, type Message, type Snapshot } from '@botcove/shared';
 import type { Store } from '../store.js';
 import { memoryTerms } from '../memory/bot-memory.js';
 import { isSilenceNarration } from './conversation-output.js';

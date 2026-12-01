@@ -40,7 +40,7 @@ export async function startLocalService(directory: string, env: NodeJS.ProcessEn
     if (!Number.isInteger(owner) || owner <= 0) throw new Error('本地服务锁无效，请重新打开应用');
     try {
       process.kill(owner, 0);
-      throw new Error('OpenBot 已在运行，请使用已打开的窗口');
+      throw new Error('Botcove 已在运行，请使用已打开的窗口');
     } catch (check) {
       if ((check as NodeJS.ErrnoException).code !== 'ESRCH') throw check;
     }
@@ -57,11 +57,11 @@ export async function startLocalService(directory: string, env: NodeJS.ProcessEn
     const token = credential(directory, 'client-token');
     const bridgeToken = credential(directory, 'bridge-token');
     const brain = readBrainConfig(env);
-    const maxRounds = Number(env.OPENBOT_MAX_ROUNDS ?? 6);
+    const maxRounds = Number(env.BOTCOVE_MAX_ROUNDS ?? 6);
     if (!Number.isInteger(maxRounds) || maxRounds < 1 || maxRounds > 20)
       throw new Error('协作轮次配置无效');
     instance = await createApp({
-      databasePath: join(directory, 'openbot.sqlite'),
+      databasePath: join(directory, 'botcove.sqlite'),
       token,
       bridgeToken,
       modelConfig: brain,

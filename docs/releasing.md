@@ -39,7 +39,7 @@ npm run tauri:build
 
 ```sh
 security find-identity -v -p codesigning
-xcrun notarytool store-credentials openbot-notary --team-id YOUR_TEAM_ID
+xcrun notarytool store-credentials botcove-notary --team-id YOUR_TEAM_ID
 ```
 
 按终端提示提供该团队的 Apple ID 和 App 专用密码；不把密码放在命令参数、文档或仓库中。
@@ -47,12 +47,12 @@ xcrun notarytool store-credentials openbot-notary --team-id YOUR_TEAM_ID
 ```sh
 APPLE_TEAM_ID='YOUR_TEAM_ID' \
 APPLE_SIGNING_IDENTITY='Developer ID Application: Your Name (YOUR_TEAM_ID)' \
-APPLE_NOTARY_PROFILE='openbot-notary' npm run tauri:build
+APPLE_NOTARY_PROFILE='botcove-notary' npm run tauri:build
 ```
 
 脚本核对签名团队，签名内置 Node.js、原生模块和应用，分别公证应用与 DMG、附加票据并执行系统安装检查。产物位于 `apps/desktop/src-tauri/target/release/bundle/dmg/`：
 
-- `Personal-OpenBot-Group_X.Y.Z_arm64.dmg`
+- `Botcove_X.Y.Z_arm64.dmg`
 - `SHA256SUMS`
 - `release-metadata.json`，记录签名、公证及文件摘要。
 

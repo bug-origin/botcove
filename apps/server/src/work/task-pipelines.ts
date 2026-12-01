@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Provider, Task } from '@openbot/shared';
+import type { Provider, Task } from '@botcove/shared';
 import type { Store } from '../store.js';
 
 /** A pipeline is a durable work context; native sessions remain provider/device-specific. */

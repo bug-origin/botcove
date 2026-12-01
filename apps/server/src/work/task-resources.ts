@@ -1,9 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, realpathSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Task } from '@openbot/shared';
+import { promisify } from 'node:util';
+import type { Task } from '@botcove/shared';
 import type { Store } from '../store.js';
 export type ResourceMode = 'read' | 'exclusive' | 'worktree';
+const execFileAsync = promisify(execFile);
 const git = (root: string, args: string[]) =>
   execFileSync('git', ['-C', root, ...args], {
     encoding: 'utf8',
@@ -11,6 +13,14 @@ const git = (root: string, args: string[]) =>
     maxBuffer: 2 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
+const gitAsync = async (root: string, args: string[]) => {
+  const { stdout } = await execFileAsync('git', ['-C', root, ...args], {
+    encoding: 'utf8',
+    timeout: 15000,
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  return stdout.trim();
+};
 
 /** A device-wide writer lease is real scheduling exclusion, not a claimed path boundary. */
 export class TaskResources {
@@ -38,7 +48,8 @@ export class TaskResources {
   }
   writerBusy(task: Task, active: Task[]) {
     if (this.mode(task.id) === 'read') return false;
-    const device = this.store.snapshot().bots.find((b) => b.id === task.botId)?.bridgeId;
+    const device = this.store.getBot(task.botId)?.bridgeId;
+    const botsById = new Map(this.store.listBots().map((b) => [b.id, b]));
     // Unknown executions keep the writer lease until an explicit reconciliation of that task.
     const unknown = this.store.db
       .prepare(
@@ -49,7 +60,7 @@ export class TaskResources {
       active.some(
         (t) =>
           t.id !== task.id &&
-          this.store.snapshot().bots.find((b) => b.id === t.botId)?.bridgeId === device &&
+          botsById.get(t.botId)?.bridgeId === device &&
           this.mode(t.id) !== 'read',
       ) ||
       unknown.some(
@@ -123,5 +134,58 @@ export class TaskResources {
     this.store.db
       .prepare('UPDATE pipeline_workspaces SET review=? WHERE pipeline_id=?')
       .run(JSON.stringify(review), row.pipeline_id);
+  }
+  /** Clean up a detached worktree once its pipeline has no active tasks and no longer needs review. */
+  async cleanup(pipelineId: string): Promise<boolean> {
+    const row = this.store.db
+      .prepare('SELECT root,path FROM pipeline_workspaces WHERE pipeline_id=?')
+      .get(pipelineId) as { root: string; path: string } | undefined;
+    if (!row) return false;
+    const busy = this.store.db
+      .prepare(
+        "SELECT 1 FROM task_pipeline_bindings b JOIN tasks t ON t.id=b.task_id WHERE b.pipeline_id=? AND t.status IN ('queued','running','cancelling','reviewing') LIMIT 1",
+      )
+      .get(pipelineId);
+    if (busy) return false;
+    if (existsSync(row.path)) {
+      try {
+        await gitAsync(row.root, ['worktree', 'remove', '--force', row.path]);
+      } catch {
+        rmSync(row.path, { recursive: true, force: true });
+      }
+    }
+    try {
+      await gitAsync(row.root, ['worktree', 'prune']);
+    } catch {
+      /* Ignore prune failure if the original repository was moved or removed. */
+    }
+    this.store.db.prepare('DELETE FROM pipeline_workspaces WHERE pipeline_id=?').run(pipelineId);
+    return true;
+  }
+  /** Remove orphaned worktree records whose pipelines no longer exist in the database. */
+  async pruneOrphaned(): Promise<number> {
+    const orphans = this.store.db
+      .prepare(
+        'SELECT w.pipeline_id,w.root,w.path FROM pipeline_workspaces w LEFT JOIN task_pipelines p ON p.id=w.pipeline_id WHERE p.id IS NULL',
+      )
+      .all() as { pipeline_id: string; root: string; path: string }[];
+    let removed = 0;
+    for (const row of orphans) {
+      if (existsSync(row.path)) {
+        try {
+          await gitAsync(row.root, ['worktree', 'remove', '--force', row.path]);
+        } catch {
+          rmSync(row.path, { recursive: true, force: true });
+        }
+      }
+      try {
+        await gitAsync(row.root, ['worktree', 'prune']);
+      } catch {}
+      this.store.db
+        .prepare('DELETE FROM pipeline_workspaces WHERE pipeline_id=?')
+        .run(row.pipeline_id);
+      removed++;
+    }
+    return removed;
   }
 }

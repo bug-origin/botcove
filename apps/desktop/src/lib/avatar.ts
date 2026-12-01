@@ -1,5 +1,5 @@
-import type { BotAvatarSpec } from '@openbot/shared';
-import { botAvatarSchema } from '@openbot/shared/schemas';
+import type { BotAvatarSpec } from '@botcove/shared';
+import { botAvatarSchema } from '@botcove/shared/schemas';
 
 export async function avatarFromFile(file: File): Promise<BotAvatarSpec> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))

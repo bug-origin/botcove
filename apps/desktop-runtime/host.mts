@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { startLocalService } from '../server/src/local-service.js';
 
 const resources = dirname(fileURLToPath(import.meta.url));
-const directory = process.env.OPENBOT_DATA_DIR;
+const directory = process.env.BOTCOVE_DATA_DIR;
 if (!directory) throw new Error('缺少本地数据位置');
 const configuration = join(directory, 'config.env');
 if (existsSync(configuration)) process.loadEnvFile(configuration);
-process.env.OPENBOT_MIGRATIONS_DIR = join(resources, 'migrations');
-process.env.OPENBOT_UI_CONTRACT_DIR = join(resources, 'ui-contract');
+process.env.BOTCOVE_MIGRATIONS_DIR = join(resources, 'migrations');
+process.env.BOTCOVE_UI_CONTRACT_DIR = join(resources, 'ui-contract');
 const bins = [
   join(resources, 'bin'),
   ...(process.env.PATH ?? '').split(delimiter),
@@ -23,14 +23,14 @@ const bins = [
   '/bin',
 ];
 process.env.PATH = [...new Set(bins.filter(Boolean))].join(delimiter);
-if (process.platform === 'darwin' && !process.env.OPENBOT_CODEX_PATH) {
+if (process.platform === 'darwin' && !process.env.BOTCOVE_CODEX_PATH) {
   const candidates = [
     '/Applications/Codex.app/Contents/Resources/codex',
     '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
   ];
   // Prefer an explicitly installed CLI in PATH, then an app's bundled CLI.
   if (!bins.some((bin) => existsSync(join(bin, 'codex'))))
-    process.env.OPENBOT_CODEX_PATH = candidates.find((path) => existsSync(path));
+    process.env.BOTCOVE_CODEX_PATH = candidates.find((path) => existsSync(path));
 }
 const service = await startLocalService(directory);
 let bridge: ChildProcess | undefined;
@@ -41,13 +41,13 @@ const log = openSync(join(directory, 'bridge.log'), 'a', 0o600);
 function launchBridge() {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    OPENBOT_SERVER_URL: service.connection.url,
-    OPENBOT_BRIDGE_TOKEN: service.bridgeToken,
-    OPENBOT_DATA_DIR: directory,
-    OPENBOT_PARENT_MANAGED: 'true',
+    BOTCOVE_SERVER_URL: service.connection.url,
+    BOTCOVE_BRIDGE_TOKEN: service.bridgeToken,
+    BOTCOVE_DATA_DIR: directory,
+    BOTCOVE_PARENT_MANAGED: 'true',
   };
   for (const key of Object.keys(env))
-    if (/^(DEEPSEEK_|BRAIN_|VITE_|OPENBOT_TOKEN$)/.test(key)) delete env[key];
+    if (/^(DEEPSEEK_|BRAIN_|VITE_|BOTCOVE_TOKEN$)/.test(key)) delete env[key];
   bridge = spawn(process.execPath, [join(resources, 'bridge.mjs')], {
     cwd: directory,
     env,
@@ -61,7 +61,7 @@ function launchBridge() {
     timer = setTimeout(launchBridge, Math.min(1000 * 2 ** Math.min(retries, 5), 30000));
   });
 }
-if (process.env.OPENBOT_DESKTOP_BRIDGE !== 'false') launchBridge();
+if (process.env.BOTCOVE_DESKTOP_BRIDGE !== 'false') launchBridge();
 // This line is consumed by native IPC, never shown in the UI or written to a log.
 process.stdout.write(JSON.stringify(service.connection) + '\n');
 async function stop() {

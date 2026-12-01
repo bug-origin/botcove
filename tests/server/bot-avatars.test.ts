@@ -15,7 +15,7 @@ const api = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown) =
 const snapshot = async () => (await api('GET', '/api/snapshot')).json();
 
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-avatar-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-avatar-'));
   instance = await createApp({ databasePath: join(directory, 'db.sqlite'), token });
 });
 afterEach(async () => {

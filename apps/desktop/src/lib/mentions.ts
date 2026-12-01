@@ -1,4 +1,4 @@
-import type { Bot } from '@openbot/shared';
+import type { Bot } from '@botcove/shared';
 import type { Element, Root, Text } from 'hast';
 
 type MentionBot = Pick<Bot, 'id' | 'name'>;

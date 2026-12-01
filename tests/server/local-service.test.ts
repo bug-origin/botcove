@@ -7,7 +7,7 @@ import { startLocalService } from '../../apps/server/src/local-service';
 
 const directories: string[] = [];
 function directory() {
-  const path = mkdtempSync(join(tmpdir(), 'openbot-local-service-'));
+  const path = mkdtempSync(join(tmpdir(), 'botcove-local-service-'));
   directories.push(path);
   return path;
 }

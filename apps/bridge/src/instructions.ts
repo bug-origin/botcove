@@ -1,6 +1,6 @@
-import type { AgentJob } from '@openbot/shared';
-import { botPersona } from '@openbot/shared/persona';
-import { uiCapabilityInstructions } from '@openbot/shared/ui/prompt';
+import type { AgentJob } from '@botcove/shared';
+import { botPersona } from '@botcove/shared/persona';
+import { uiCapabilityInstructions } from '@botcove/shared/ui/prompt';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -21,5 +21,5 @@ ${job.projectFacts?.length ? `Confirmed project facts for this execution: ${JSON
 ${job.artifactsToVerify?.length ? `Independently inspect these exact artifact versions: ${JSON.stringify(job.artifactsToVerify)}. Read the actual files and run appropriate checks under host permissions. Report actual commands/check results and the artifact digest being checked. Do not modify the delivered content during verification; report required rework.` : ''}
 ${job.task.execution?.workspace ? `Work in the separate Git copy at ${job.task.execution.workspace.path}. Its source project is ${job.task.execution.workspace.root}. Do not edit the source project or claim changes are merged there. Preserve this worktree as the deliverable; report changed files, actual checks and any integration conflicts.` : ''}
 ${uiCapabilityInstructions}
-When a card is useful, include exactly one complete document in an opsique-ui fenced code block in your final answer, with optional brief natural text outside. Do not ask the human to copy JSON, run a command or open an external page to see it. This works in every task and resumed conversation, without special keywords. Detailed protocol and component catalog: ${process.env.OPENBOT_UI_CONTRACT_DIR ? resolve(process.env.OPENBOT_UI_CONTRACT_DIR, 'README.md') : fileURLToPath(new URL('../../../packages/shared/ui-contract/README.md', import.meta.url))} and adjacent catalog.json.`;
+When a card is useful, include exactly one complete document in an opsique-ui fenced code block in your final answer, with optional brief natural text outside. Do not ask the human to copy JSON, run a command or open an external page to see it. This works in every task and resumed conversation, without special keywords. Detailed protocol and component catalog: ${process.env.BOTCOVE_UI_CONTRACT_DIR ? resolve(process.env.BOTCOVE_UI_CONTRACT_DIR, 'README.md') : fileURLToPath(new URL('../../../packages/shared/ui-contract/README.md', import.meta.url))} and adjacent catalog.json.`;
 }

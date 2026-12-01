@@ -6,7 +6,7 @@ import {
   type Message,
   type Provider,
   type Task,
-} from '@openbot/shared';
+} from '@botcove/shared';
 import type { Store } from '../store.js';
 import {
   coordinatorTools,
@@ -28,7 +28,7 @@ import { WorkGoals, type GoalPlan, type GoalEvidence } from '../work/work-goals.
 import { ProjectFacts } from '../work/project-facts.js';
 import { WorkArtifacts } from '../work/work-artifacts.js';
 import { ownershipSchemas } from '../work/work-schemas.js';
-import type { WorkGoal, WorkArtifact } from '@openbot/shared';
+import type { WorkGoal, WorkArtifact } from '@botcove/shared';
 import { MessageAttention } from './message-attention.js';
 import { BotConversations } from './bot-conversations.js';
 import { BotWorkspace, toolPage } from './bot-workspace.js';
@@ -321,13 +321,13 @@ export class BotCoordinator {
 
   start() {
     // Unknown executions are reported, never replayed. The event and its source survive restart.
-    for (const task of this.store.snapshot().tasks) {
+    for (const task of this.store.listTasks({ statuses: ['failed'] })) {
       const unknown = this.store.db
         .prepare(
           "SELECT id FROM worker_runs WHERE task_id=? AND status='unknown' ORDER BY started_at DESC LIMIT 1",
         )
         .get(task.id) as { id: string } | undefined;
-      if (task.status === 'failed' && unknown) this.complete(task, unknown.id);
+      if (unknown) this.complete(task, unknown.id);
     }
     this.pump();
     this.curator?.schedule();
@@ -341,8 +341,7 @@ export class BotCoordinator {
       )
       .run(randomUUID(), botId, message.groupId, message.id, new Date().toISOString());
     const current = this.processing.get(botId);
-    const direct =
-      this.store.snapshot().groups.find((g) => g.id === message.groupId)?.directBotId === botId;
+    const direct = this.store.getGroup(message.groupId)?.directBotId === botId;
     if (
       message.senderType === 'human' &&
       current &&

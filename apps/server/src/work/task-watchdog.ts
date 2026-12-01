@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Task, TaskExecution } from '@openbot/shared';
+import type { Task, TaskExecution } from '@botcove/shared';
 import type { Store } from '../store.js';
 
 export type ReportKind = 'progress' | 'milestone' | 'blocked';
@@ -167,7 +167,9 @@ export class TaskWatchdog {
     })();
   }
   scan(now = Date.now()) {
-    for (const task of this.store.snapshot().tasks) {
+    for (const task of this.store.listTasks({
+      statuses: ['queued', 'running', 'cancelling', 'reviewing'],
+    })) {
       if (!task.execution) continue;
       const health = this.refresh(task, now);
       this.flush(task, now);

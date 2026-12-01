@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createStore } from '../../apps/server/src/store';
 
 it('upgrades populated version-13 work without losing identity, source, native session or memory and reopens idempotently', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-migration-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-migration-'));
   const path = join(directory, 'db.sqlite');
   let db = new Database(path);
   try {
@@ -86,7 +86,7 @@ it('upgrades populated version-13 work without losing identity, source, native s
 });
 
 it('migrates a populated version-14 delegation into goal ownership while retaining original task/session history', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-v14-goals-')),
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-v14-goals-')),
     path = join(directory, 'db.sqlite');
   let db = new Database(path);
   try {

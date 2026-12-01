@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@heroui/react';
 import { ArrowUpRight } from 'lucide-react';
-import type { Group, Snapshot } from '@openbot/shared';
-import { workActivity } from '@openbot/shared';
+import type { Group, Snapshot } from '@botcove/shared';
+import { workActivity } from '@botcove/shared';
 import { isCurrentTask, type CurrentWork } from '../lib/currentWork';
 import { BotAvatar } from './Primitives';
 import { GoalCard, TaskCard, taskLabels } from './Overview';

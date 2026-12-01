@@ -12,7 +12,7 @@ afterEach(async () => {
     rmSync(directory, { recursive: true, force: true });
 });
 it('persists owner permission settings, validates inputs and reports old CLI fallback without weakening running jobs', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-execution-settings-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-execution-settings-'));
   directories.push(directory);
   const databasePath = join(directory, 'db.sqlite'),
     token = 'execution-settings-owner';

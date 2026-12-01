@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { ExecutionPermissionMode } from '@openbot/shared';
+import type { ExecutionPermissionMode } from '@botcove/shared';
 
 export const executionSettingsSchema = z.object({ mode: z.enum(['auto', 'manual']) }).strict();
 

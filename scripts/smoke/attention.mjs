@@ -9,7 +9,7 @@ if (!process.argv.includes('--live'))
   throw new Error('请传入 --live，使用已配置的注意力模型进行真实判断验证');
 if (existsSync('.env')) process.loadEnvFile('.env');
 const settings = new ModelSettings(
-  resolve(process.env.DATABASE_PATH ?? '.data/openbot.sqlite'),
+  resolve(process.env.DATABASE_PATH ?? '.data/botcove.sqlite'),
   readBrainConfig(),
 );
 const config = settings.current();

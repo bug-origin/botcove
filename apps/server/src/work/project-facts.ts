@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Message } from '@openbot/shared';
+import type { Message } from '@botcove/shared';
 import type { Store } from '../store.js';
 export type ProjectFact = {
   id: string;

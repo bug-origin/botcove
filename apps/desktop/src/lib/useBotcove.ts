@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import type { Snapshot } from '@openbot/shared';
+import type { Snapshot } from '@botcove/shared';
 import {
   initialConnection,
   LiveClient,
@@ -9,7 +9,7 @@ import {
   type ConnectionStatus,
 } from './client';
 
-export function useOpenBot() {
+export function useBotcove() {
   const [connection, setConnection] = useState<Connection>(initialConnection);
   const [data, setData] = useState<Snapshot | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');

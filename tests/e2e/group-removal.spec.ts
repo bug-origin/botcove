@@ -9,7 +9,7 @@ import { testModelConfig } from './model-fixtures';
 test('deletes a group from its top-right settings after confirmation and preserves its Bots', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-delete-browser-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-delete-browser-'));
   const token = randomUUID();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -44,9 +44,9 @@ test('deletes a group from its top-right settings after confirmation and preserv
     });
     await page.addInitScript(
       ({ url, token, id }) => {
-        localStorage.setItem('openbot.server', url);
-        localStorage.setItem('openbot.group', id);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        localStorage.setItem('botcove.group', id);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token, id: group.id },
     );
@@ -68,7 +68,7 @@ test('deletes a group from its top-right settings after confirmation and preserv
     await expect(page.getByRole('heading', { name: '保留群组', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '与 BB 单独聊天', exact: true })).toBeVisible();
     expect(
-      await page.evaluate((key) => sessionStorage.getItem(key), `openbot.draft.${url}.${group.id}`),
+      await page.evaluate((key) => sessionStorage.getItem(key), `botcove.draft.${url}.${group.id}`),
     ).toBeNull();
     expect(instance.store.snapshot().groups.map((g) => g.id)).toEqual([keep.id]);
     expect(instance.store.snapshot().messages).toHaveLength(0);
@@ -79,7 +79,7 @@ test('deletes a group from its top-right settings after confirmation and preserv
     await dialog.getByRole('button', { name: '删除群组', exact: true }).click();
     await dialog.getByRole('button', { name: '确认删除', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: '开始使用 Personal OpenBot Group', exact: true }),
+      page.getByRole('heading', { name: '开始使用 Botcove', exact: true }),
     ).toBeVisible();
     expect(instance.store.snapshot().bots).toHaveLength(1);
     expect(errors).toEqual([]);

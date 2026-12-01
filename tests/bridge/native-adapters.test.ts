@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, NativeReply, NativeRequestSpec } from '@openbot/shared';
+import type { AgentJob, NativeReply, NativeRequestSpec } from '@botcove/shared';
 import { CodexExecution } from '../../apps/bridge/src/codex';
 import { checkedReply } from '../../apps/bridge/src/native';
 const dirs: string[] = [];
@@ -10,7 +10,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 function fixture(kind: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'openbot-codex-native-'));
+  const dir = mkdtempSync(join(tmpdir(), 'botcove-codex-native-'));
   dirs.push(dir);
   const executable = join(dir, 'fake-codex'),
     log = join(dir, 'frames.jsonl');

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { homedir } from 'node:os';
-import type { AgentJob, NativeReply, NativeRequestSpec } from '@openbot/shared';
+import type { AgentJob, NativeReply, NativeRequestSpec } from '@botcove/shared';
 import { codexRequest, codexReply } from './native.js';
 import { buildTurnInput } from './prompt.js';
 import { botInstructions } from './instructions.js';
@@ -18,7 +18,7 @@ type Rpc = {
 export function agentEnvironment(source: NodeJS.ProcessEnv = process.env) {
   const env = { ...source };
   for (const key of Object.keys(env))
-    if (/^(BRAIN_|DEEPSEEK_|OPENBOT_|VITE_OPENBOT_|CODEX_THREAD_ID$)/.test(key)) delete env[key];
+    if (/^(BRAIN_|DEEPSEEK_|BOTCOVE_|VITE_BOTCOVE_|CODEX_THREAD_ID$)/.test(key)) delete env[key];
   return env;
 }
 export class CodexExecution {
@@ -329,8 +329,8 @@ export class CodexExecution {
       await this.request('initialize', {
         capabilities: { experimentalApi: true },
         clientInfo: {
-          name: 'openbot_local_bridge',
-          title: 'OpenBot Local Bridge',
+          name: 'botcove_local_bridge',
+          title: 'Botcove Local Bridge',
           version: '1.0.0',
         },
       });

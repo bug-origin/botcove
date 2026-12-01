@@ -1,4 +1,4 @@
-import type { Approval, NativeRequestSpec, NativeReply } from '@openbot/shared';
+import type { Approval, NativeRequestSpec, NativeReply } from '@botcove/shared';
 
 export interface AgentResult {
   status: 'completed' | 'failed' | 'cancelled';

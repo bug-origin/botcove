@@ -1,4 +1,4 @@
-// Vendored motion timings, with OpenBot neutral chart colors.
+// Vendored motion timings, with Botcove neutral chart colors.
 export const iosMotion = {
   feedback: 200,
   press: 300,

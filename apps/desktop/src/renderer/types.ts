@@ -1,1 +1,1 @@
-export type * from '@openbot/shared/ui/types';
+export type * from '@botcove/shared/ui/types';

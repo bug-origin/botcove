@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Message } from '@openbot/shared';
+import type { Message } from '@botcove/shared';
 import type { Store } from '../store.js';
 import type { BrainConfig } from '../config.js';
 import { sideModelJson } from '../models/attention-model.js';

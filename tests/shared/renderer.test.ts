@@ -9,8 +9,8 @@ import {
   hostSurfaces,
   followupPrompts,
   hasContentBesidesFollowups,
-} from '@openbot/shared/ui';
-import type { RenderDocument } from '@openbot/shared/ui/types';
+} from '@botcove/shared/ui';
+import type { RenderDocument } from '@botcove/shared/ui/types';
 const fixtureRoot = new URL('../fixtures/opsique-ui/', import.meta.url);
 const files = readdirSync(fixtureRoot).filter((f) => f.endsWith('.json'));
 const fixture = (name = 'form-wizard.json') =>

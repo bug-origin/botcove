@@ -12,13 +12,13 @@ import { createAttentionModel } from '../../apps/server/src/models/attention-mod
 if (!process.argv.includes('--live')) throw new Error('请传入 --live 使用当前模型进行隔离问候验证');
 if (existsSync('.env')) process.loadEnvFile('.env');
 const config = new ModelSettings(
-  resolve(process.env.DATABASE_PATH ?? '.data/openbot.sqlite'),
+  resolve(process.env.DATABASE_PATH ?? '.data/botcove.sqlite'),
   readBrainConfig(),
 ).current();
 const coordinator = createCoordinatorModel(config);
 const attention = createAttentionModel({ ...config, model: config.attentionModel || config.model });
 if (!coordinator || !attention) throw new Error('请先配置模型');
-const directory = mkdtempSync(join(tmpdir(), 'openbot-social-live-'));
+const directory = mkdtempSync(join(tmpdir(), 'botcove-social-live-'));
 const token = randomBytes(32).toString('hex');
 let instance;
 try {

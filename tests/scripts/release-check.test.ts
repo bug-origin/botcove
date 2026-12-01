@@ -11,7 +11,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 function fixture() {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-release-check-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-release-check-'));
   directories.push(directory);
   const write = (name: string, content: string) => {
     mkdirSync(dirname(join(directory, name)), { recursive: true });
@@ -29,7 +29,7 @@ function fixture() {
   write('README.md', '[Documentation](docs/README.md)\n');
   write('.env.example', 'API_KEY=\n');
   write('.gitignore', '*.p8\n');
-  write('package.json', JSON.stringify({ name: 'openbot', version: '1.0.0' }));
+  write('package.json', JSON.stringify({ name: 'botcove', version: '1.0.0' }));
   write(
     'package-lock.json',
     JSON.stringify({ version: '1.0.0', packages: { '': { version: '1.0.0' } } }),
@@ -37,11 +37,11 @@ function fixture() {
   write('apps/desktop/src-tauri/tauri.conf.json', JSON.stringify({ version: '1.0.0' }));
   write(
     'apps/desktop/src-tauri/Cargo.toml',
-    '[package]\nname = "openbot-desktop"\nversion = "1.0.0"\n',
+    '[package]\nname = "botcove-desktop"\nversion = "1.0.0"\n',
   );
   write(
     'apps/desktop/src-tauri/Cargo.lock',
-    '[[package]]\nname = "openbot-desktop"\nversion = "1.0.0"\n',
+    '[[package]]\nname = "botcove-desktop"\nversion = "1.0.0"\n',
   );
   mkdirSync(join(directory, 'scripts'));
   copyFileSync(

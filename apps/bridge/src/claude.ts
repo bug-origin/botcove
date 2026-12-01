@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { parse } from 'node:path';
-import type { AgentJob, NativeReply, NativeRequestSpec } from '@openbot/shared';
+import type { AgentJob, NativeReply, NativeRequestSpec } from '@botcove/shared';
 import { claudeRequest, checkedReply } from './native.js';
 import type { AgentCallbacks, AgentExecution, AgentResult } from './execution.js';
 import { claudeEnvironment } from './claude-environment.js';
@@ -247,7 +247,7 @@ export class ClaudeExecution implements AgentExecution {
         'off',
         '--append-system-prompt',
         botInstructions(this.job) +
-          `\nOpenBot forwards your native AskUserQuestion and permission requests to the human in the group. Use AskUserQuestion for clarifying questions during work. ${execution.automatic ? 'Native auto mode reviews routine actions within the task directory. Native denials are authoritative; report the limitation and never bypass it by changing tools, encoding a command, or retrying in another mode.' : 'Bash, Edit and Write require the human to explicitly approve the exact operation before you proceed.'} Never claim a group message or a generated UI card itself granted permission. MCP, subagents and hooks remain unavailable.`,
+          `\nBotcove forwards your native AskUserQuestion and permission requests to the human in the group. Use AskUserQuestion for clarifying questions during work. ${execution.automatic ? 'Native auto mode reviews routine actions within the task directory. Native denials are authoritative; report the limitation and never bypass it by changing tools, encoding a command, or retrying in another mode.' : 'Bash, Edit and Write require the human to explicitly approve the exact operation before you proceed.'} Never claim a group message or a generated UI card itself granted permission. MCP, subagents and hooks remain unavailable.`,
         ...(this.job.session ? ['--resume', this.sessionId] : ['--session-id', this.sessionId]),
       ];
       const env = claudeEnvironment();

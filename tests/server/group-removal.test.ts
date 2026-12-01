@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { AgentJob, BridgeCommand } from '@openbot/shared';
+import type { AgentJob, BridgeCommand } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import type {
   CoordinatorMessage,
@@ -71,7 +71,7 @@ async function setup(model?: CoordinatorModel) {
   return { botId, groupId };
 }
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-delete-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-delete-'));
   jobs = [];
 });
 afterEach(async () => {

@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { BridgeCommand } from '@openbot/shared';
+import type { BridgeCommand } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import { testModelConfig } from './model-fixtures';
 
 test('shows a Bot’s group execution once in its private chat and stops it from there', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-current-work-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-current-work-'));
   const token = randomUUID();
   const commands: BridgeCommand[] = [];
   const errors: string[] = [];
@@ -73,9 +73,9 @@ test('shows a Bot’s group execution once in its private chat and stops it from
     const chat = await api(`/api/bots/${bot.id}/chat`, {});
     await page.addInitScript(
       ({ url, token, chat }) => {
-        localStorage.setItem('openbot.server', url);
-        localStorage.setItem('openbot.group', chat);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        localStorage.setItem('botcove.group', chat);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token, chat: chat.id },
     );
@@ -110,7 +110,7 @@ test('shows a Bot’s group execution once in its private chat and stops it from
 test('ends a goal that is waiting between executions after inline confirmation', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-end-goal-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-end-goal-'));
   const token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -161,9 +161,9 @@ test('ends a goal that is waiting between executions after inline confirmation',
     expect(instance.store.snapshot().tasks).toHaveLength(0);
     await page.addInitScript(
       ({ url, token, group }) => {
-        localStorage.setItem('openbot.server', url);
-        localStorage.setItem('openbot.group', group);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        localStorage.setItem('botcove.group', group);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token, group: group.id },
     );

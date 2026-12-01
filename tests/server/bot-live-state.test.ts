@@ -16,7 +16,7 @@ let instance: Awaited<ReturnType<typeof createApp>>;
 let directory: string;
 const empty = (): CoordinatorMessage => ({ role: 'assistant', content: '' });
 async function setup(coordinator: CoordinatorModel = async () => empty()) {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-live-state-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-live-state-'));
   instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
     token,

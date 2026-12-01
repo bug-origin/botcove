@@ -368,6 +368,12 @@ const assistantSchema = z.object({
     .optional(),
 });
 
+function modelTimeoutMs(env: NodeJS.ProcessEnv = process.env) {
+  const raw = Number(env.BOTCOVE_MODEL_TIMEOUT_MS ?? 60000);
+  if (!Number.isFinite(raw) || raw < 5000 || raw > 300000) return 60000;
+  return Math.round(raw);
+}
+
 export function createCoordinatorModel(config: BrainConfig): CoordinatorModel | undefined {
   if (!config.enabled || !config.apiKey) return;
   const turn = async (
@@ -381,7 +387,7 @@ export function createCoordinatorModel(config: BrainConfig): CoordinatorModel | 
       method: 'POST',
       headers: providerHeaders(config),
       redirect: 'error',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(modelTimeoutMs())]),
       body: JSON.stringify({
         model: config.model,
         ...(config.provider === 'deepseek' ? { thinking: { type: 'disabled' } } : {}),
@@ -475,26 +481,35 @@ async function anthropicTurn(
     if (previous?.role === role) previous.content.push(...content);
     else conversation.push({ role, content });
   }
+  const systemText = messages
+    .filter((m) => m.role === 'system')
+    .map((m) => m.content ?? '')
+    .join('\n\n');
+  const anthropicTools = tools
+    ? coordinatorTools.map((t, index, list) => ({
+        name: t.function.name,
+        description: t.function.description,
+        input_schema: t.function.parameters,
+        ...(index === list.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}),
+      }))
+    : undefined;
   const response = await fetch(config.baseUrl + '/messages', {
     method: 'POST',
     headers: providerHeaders(config),
     redirect: 'error',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(modelTimeoutMs())]),
     body: JSON.stringify({
       model: config.model,
       max_tokens: 3000,
-      system: messages
-        .filter((m) => m.role === 'system')
-        .map((m) => m.content ?? '')
-        .join('\n\n'),
-      messages: conversation,
-      ...(tools
+      ...(systemText
         ? {
-            tools: coordinatorTools.map((t) => ({
-              name: t.function.name,
-              description: t.function.description,
-              input_schema: t.function.parameters,
-            })),
+            system: [{ type: 'text', text: systemText, cache_control: { type: 'ephemeral' } }],
+          }
+        : {}),
+      messages: conversation,
+      ...(anthropicTools
+        ? {
+            tools: anthropicTools,
             tool_choice: { type: 'auto', disable_parallel_tool_use: true },
           }
         : {}),

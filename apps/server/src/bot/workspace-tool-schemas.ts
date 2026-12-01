@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { botSchema, botAvatarSchema, groupSchema } from '@openbot/shared/schemas';
+import { botSchema, botAvatarSchema, groupSchema } from '@botcove/shared/schemas';
 
 const id = z.string().min(1).max(200);
 const page = {

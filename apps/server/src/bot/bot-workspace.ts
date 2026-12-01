@@ -1,4 +1,4 @@
-import type { Bot, Message, Provider, WorkArtifact } from '@openbot/shared';
+import type { Bot, Message, Provider, WorkArtifact } from '@botcove/shared';
 import type { Store } from '../store.js';
 import { BotConversations } from './bot-conversations.js';
 import { removeGroup } from './group-removal.js';

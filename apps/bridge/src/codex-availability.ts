@@ -101,7 +101,7 @@ export function codexAvailability(
       id: 1,
       method: 'initialize',
       params: {
-        clientInfo: { name: 'openbot_provider_check', version: '1.0.0' },
+        clientInfo: { name: 'botcove_provider_check', version: '1.0.0' },
         capabilities: { experimentalApi: true },
       },
     });

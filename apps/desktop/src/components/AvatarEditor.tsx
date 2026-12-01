@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Button, Popover } from '@heroui/react';
 import { Camera, Check, ImagePlus, Smile, X } from 'lucide-react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import type { BotAvatarSpec, Provider } from '@openbot/shared';
-import { botAvatarSchema } from '@openbot/shared/schemas';
+import type { BotAvatarSpec, Provider } from '@botcove/shared';
+import { botAvatarSchema } from '@botcove/shared/schemas';
 import { BotAvatar } from './Primitives';
 import { avatarFromFile } from '../lib/avatar';
 

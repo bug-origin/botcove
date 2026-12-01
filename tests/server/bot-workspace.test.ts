@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Message } from '@openbot/shared';
+import type { Message } from '@botcove/shared';
 import { createStore, type Store } from '../../apps/server/src/store';
 import { BotWorkspace } from '../../apps/server/src/bot/bot-workspace';
 import { BotConversations } from '../../apps/server/src/bot/bot-conversations';
@@ -58,7 +58,7 @@ function addMessage(content: string, groupId = 'g', replyTo: string | null = nul
   return message;
 }
 function fixture() {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-workspace-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-workspace-'));
   store = createStore(join(directory, 'db.sqlite'));
   for (const id of ['bob', 'star', 'third'])
     store.db

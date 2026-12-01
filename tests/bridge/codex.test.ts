@@ -2,14 +2,14 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { AgentJob } from '@openbot/shared';
+import type { AgentJob } from '@botcove/shared';
 import { CodexExecution } from '../../apps/bridge/src/codex';
 const directories: string[] = [];
 afterEach(() => {
   for (const d of directories.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 function fixture(stalled = false) {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-native-protocol-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-native-protocol-'));
   directories.push(directory);
   const executable = join(directory, 'fake-codex');
   const requests = join(directory, 'requests.jsonl');

@@ -1,4 +1,4 @@
-import type { AgentJob, Message } from '@openbot/shared';
+import type { AgentJob, Message } from '@botcove/shared';
 
 /** The native thread owns history. Only initial relevant context or new instructions go into a turn. */
 export function buildTurnInput(job: AgentJob) {

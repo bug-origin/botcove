@@ -61,7 +61,7 @@ export function createAttentionModel(config: BrainConfig): AttentionModel | unde
       await sideModelJson(config, attentionInstructions, input, signal, {
         label: '注意力模型',
         maxTokens: 256,
-        timeoutMs: 15000,
+        timeoutMs: 30000,
       }),
     );
     if (!decision.success) throw new Error('注意力模型返回格式无效');
@@ -88,7 +88,7 @@ export async function sideModelJson(
         ? {
             model: config.model,
             max_tokens: options.maxTokens,
-            system: instructions,
+            system: [{ type: 'text', text: instructions, cache_control: { type: 'ephemeral' } }],
             messages: [{ role: 'user', content: JSON.stringify(input) }],
           }
         : {

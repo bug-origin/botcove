@@ -71,7 +71,7 @@ export const executionModel: CoordinatorModel = async (messages) => {
 export const test = base.extend<{ workspace: { url: string; token: string } }>({
   workspace: [
     async ({ context }, use) => {
-      const directory = mkdtempSync(join(tmpdir(), 'openbot-configured-browser-'));
+      const directory = mkdtempSync(join(tmpdir(), 'botcove-configured-browser-'));
       const token = randomUUID();
       const instance = await createApp({
         databasePath: join(directory, 'db.sqlite'),
@@ -89,8 +89,8 @@ export const test = base.extend<{ workspace: { url: string; token: string } }>({
         const url = `http://127.0.0.1:${(instance.app.server.address() as { port: number }).port}`;
         await context.addInitScript(
           ({ url, token }) => {
-            localStorage.setItem('openbot.server', url);
-            sessionStorage.setItem('openbot.token', token);
+            localStorage.setItem('botcove.server', url);
+            sessionStorage.setItem('botcove.token', token);
           },
           { url, token },
         );

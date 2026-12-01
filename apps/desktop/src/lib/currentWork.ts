@@ -1,4 +1,4 @@
-import type { Group, Snapshot, Task, WorkGoal } from '@openbot/shared';
+import type { Group, Snapshot, Task, WorkGoal } from '@botcove/shared';
 
 export const isCurrentTask = (task: Task) =>
   ['queued', 'running', 'cancelling', 'reviewing'].includes(task.status);

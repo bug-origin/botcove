@@ -1,6 +1,6 @@
 # Third-party notices
 
-OpenBot's original code is released under the [MIT License](LICENSE).
+Botcove's original code is released under the [MIT License](LICENSE).
 
 The dynamic renderer and UI 0.1 contract were adapted from
 `opsique-mono-harness` with the project owner's authorization to include them

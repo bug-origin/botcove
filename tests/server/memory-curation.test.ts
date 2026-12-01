@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob } from '@openbot/shared';
+import type { AgentJob } from '@botcove/shared';
 import { botInstructions } from '../../apps/bridge/src/instructions';
 import { createApp } from '../../apps/server/src/app';
 import { BotMemory } from '../../apps/server/src/memory/bot-memory';
@@ -30,7 +30,7 @@ afterEach(async () => {
   for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 function path() {
-  const dir = mkdtempSync(join(tmpdir(), 'openbot-curation-'));
+  const dir = mkdtempSync(join(tmpdir(), 'botcove-curation-'));
   directories.push(dir);
   return join(dir, 'db.sqlite');
 }

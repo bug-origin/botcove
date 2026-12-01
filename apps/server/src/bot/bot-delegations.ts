@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Message, Task, WorkGoal } from '@openbot/shared';
+import type { Message, Task, WorkGoal } from '@botcove/shared';
 import type { Store } from '../store.js';
 import { WorkGoals } from '../work/work-goals.js';
 export type Delegation = {

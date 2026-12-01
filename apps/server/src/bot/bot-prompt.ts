@@ -1,5 +1,5 @@
-import { botPersona } from '@openbot/shared/persona';
-import { uiCapabilityInstructions } from '@openbot/shared/ui/prompt';
+import { botPersona } from '@botcove/shared/persona';
+import { uiCapabilityInstructions } from '@botcove/shared/ui/prompt';
 import { liveStateInstructions } from '../models/coordinator-model.js';
 
 export type CoordinatorEvent =

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Message, NativeReply, NativeRequestSpec, Task } from '@openbot/shared';
-import { nativeReplySchema, nativeRequestSchema } from '@openbot/shared/schemas';
+import type { Message, NativeReply, NativeRequestSpec, Task } from '@botcove/shared';
+import { nativeReplySchema, nativeRequestSchema } from '@botcove/shared/schemas';
 import type { Store } from '../store.js';
 const fail = (message: string) => Object.assign(new Error(message), { statusCode: 409 });
 type Row = {

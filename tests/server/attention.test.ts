@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, BridgeCommand, Message } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, Message } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import {
   attentionDecision,
@@ -43,7 +43,7 @@ async function setup(
   maxRounds = 6,
 ) {
   if (!path) {
-    const dir = mkdtempSync(join(tmpdir(), 'openbot-attention-'));
+    const dir = mkdtempSync(join(tmpdir(), 'botcove-attention-'));
     dirs.push(dir);
     path = join(dir, 'db.sqlite');
   }
@@ -919,7 +919,8 @@ it('uses Anthropic’s tool-free native protocol and checks its completion reaso
   expect(transport.mock.calls[0][0]).toBe('https://example.test/v1/messages');
   const body = JSON.parse(transport.mock.calls[0][1]!.body as string);
   expect(body).not.toHaveProperty('tools');
-  expect(body.system).toContain('只允许 {"wake":true}');
+  expect(body.system).toMatchObject([{ type: 'text', cache_control: { type: 'ephemeral' } }]);
+  expect(body.system[0].text).toContain('只允许 {"wake":true}');
   expect(body.messages).toHaveLength(1);
   transport.mockResolvedValue(
     new Response(

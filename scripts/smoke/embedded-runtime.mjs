@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-const temporary = await mkdtemp(join(tmpdir(), 'openbot-shipped-'));
+const temporary = await mkdtemp(join(tmpdir(), 'botcove-shipped-'));
 const runtime = join(temporary, 'runtime');
 const data = join(temporary, 'data');
 let host;
@@ -24,9 +24,9 @@ async function start() {
         NODE_PATH: '',
         BRAIN_ENABLED: 'false',
         DEEPSEEK_API_KEY: '',
-        OPENBOT_DATA_DIR: data,
-        OPENBOT_CODEX_PATH: join(temporary, 'no-codex'),
-        OPENBOT_CLAUDE_PATH: join(temporary, 'no-claude'),
+        BOTCOVE_DATA_DIR: data,
+        BOTCOVE_CODEX_PATH: join(temporary, 'no-codex'),
+        BOTCOVE_CLAUDE_PATH: join(temporary, 'no-claude'),
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     },
@@ -61,7 +61,7 @@ async function stop() {
 }
 try {
   await cp(
-    process.env.OPENBOT_RUNTIME_DIR ??
+    process.env.BOTCOVE_RUNTIME_DIR ??
       fileURLToPath(new URL('../../apps/desktop/src-tauri/runtime', import.meta.url)),
     runtime,
     { recursive: true },

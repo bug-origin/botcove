@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@heroui/react';
 import { ShieldCheck, MessageCircleQuestion } from 'lucide-react';
-import type { NativeReply, NativeRequest } from '@openbot/shared';
+import type { NativeReply, NativeRequest } from '@botcove/shared';
 
 export function NativeInteraction({
   request,

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import type { Message } from '@openbot/shared';
-import type { ActionEnvelope, State } from '@openbot/shared/ui/types';
-import { validateDocument } from '@openbot/shared/ui';
+import type { Message } from '@botcove/shared';
+import type { ActionEnvelope, State } from '@botcove/shared/ui/types';
+import { validateDocument } from '@botcove/shared/ui';
 import { Renderer } from '../renderer/Renderer';
 
 export default function DynamicMessage({
@@ -16,7 +16,7 @@ export default function DynamicMessage({
   onAction: (messageId: string, envelope: ActionEnvelope) => Promise<void>;
 }) {
   const ui = message.ui!;
-  const key = `openbot.ui.${draftScope}.${ui.document.context.viewId}.${ui.document.context.revision}`;
+  const key = `botcove.ui.${draftScope}.${ui.document.context.viewId}.${ui.document.context.revision}`;
   const document = useMemo(() => {
     try {
       const draft = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Pick<

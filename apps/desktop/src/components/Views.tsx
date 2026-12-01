@@ -14,7 +14,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import type { Bot, Snapshot } from '@openbot/shared';
+import type { Bot, Snapshot } from '@botcove/shared';
 import { BotAvatar, Dialog, EmptySmall, Status } from './Primitives';
 import { TaskCard, GoalCard } from './Overview';
 export function BotsView({

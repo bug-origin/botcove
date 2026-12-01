@@ -9,7 +9,7 @@ import { testModelConfig } from './model-fixtures';
 test('keeps irrelevant Bots silent and retries attention failures beneath the source Bot message', async ({
   page,
 }, testInfo) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-attention-browser-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-attention-browser-'));
   const token = randomUUID();
   let fail = true;
   let devCalls = 0;
@@ -57,8 +57,8 @@ test('keeps irrelevant Bots silent and retries attention failures beneath the so
     await api('/api/groups', { name: '注意力验证', botIds: [bb.id, dev.id] });
     await page.addInitScript(
       ({ url, token }) => {
-        localStorage.setItem('openbot.server', url);
-        sessionStorage.setItem('openbot.token', token);
+        localStorage.setItem('botcove.server', url);
+        sessionStorage.setItem('botcove.token', token);
       },
       { url, token },
     );

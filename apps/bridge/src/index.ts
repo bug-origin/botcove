@@ -3,20 +3,18 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
-import type { BridgeCommand, AgentJob } from '@openbot/shared';
-import { CodexExecution } from './codex.js';
-import { ClaudeExecution } from './claude.js';
-import { discoverProviders } from './providers.js';
+import type { BridgeCommand, AgentJob } from '@botcove/shared';
+import { defaultAdapterRegistry, discoverProviders } from './providers.js';
 import type { AgentExecution, AgentCallbacks } from './execution.js';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const state = process.env.OPENBOT_DATA_DIR ?? resolve(root, '.data');
+const state = process.env.BOTCOVE_DATA_DIR ?? resolve(root, '.data');
 mkdirSync(state, { recursive: true });
 const identityPath = resolve(state, 'bridge-id');
 const id = existsSync(identityPath) ? readFileSync(identityPath, 'utf8').trim() : randomUUID();
 if (!existsSync(identityPath)) writeFileSync(identityPath, id, { mode: 0o600, flag: 'wx' });
 const token =
-  process.env.OPENBOT_BRIDGE_TOKEN ?? readFileSync(resolve(state, 'bridge-token'), 'utf8').trim();
-const server = new URL(process.env.OPENBOT_SERVER_URL ?? 'http://127.0.0.1:4310');
+  process.env.BOTCOVE_BRIDGE_TOKEN ?? readFileSync(resolve(state, 'bridge-token'), 'utf8').trim();
+const server = new URL(process.env.BOTCOVE_SERVER_URL ?? 'http://127.0.0.1:4310');
 if (
   !['http:', 'https:'].includes(server.protocol) ||
   (server.protocol === 'http:' && !['127.0.0.1', 'localhost', '[::1]'].includes(server.hostname))
@@ -24,10 +22,23 @@ if (
   throw new Error('Bridge 只允许本地 HTTP 或远程 HTTPS');
 server.pathname = '/bridge';
 server.protocol = server.protocol === 'https:' ? 'wss:' : 'ws:';
-const { executables, providers } = await discoverProviders();
-const taskTimeoutMs = Number(process.env.OPENBOT_TASK_TIMEOUT_MS ?? 0);
+let { executables, providers } = await discoverProviders();
+let refreshingProviders: Promise<void> | undefined;
+async function refreshProviders() {
+  if (refreshingProviders) return refreshingProviders;
+  refreshingProviders = (async () => {
+    const discovered = await discoverProviders();
+    executables = discovered.executables;
+    providers = discovered.providers;
+    send({ type: 'providers_updated', providers });
+  })().finally(() => {
+    refreshingProviders = undefined;
+  });
+  return refreshingProviders;
+}
+const taskTimeoutMs = Number(process.env.BOTCOVE_TASK_TIMEOUT_MS ?? 0);
 if (!Number.isInteger(taskTimeoutMs) || taskTimeoutMs < 0 || taskTimeoutMs > 86400000)
-  throw new Error('OPENBOT_TASK_TIMEOUT_MS 必须为 0 至 86400000；0 表示不限制总时长');
+  throw new Error('BOTCOVE_TASK_TIMEOUT_MS 必须为 0 至 86400000；0 表示不限制总时长');
 let socket: WebSocket | undefined;
 let stopped = false;
 let reconnect: ReturnType<typeof setTimeout> | undefined;
@@ -77,12 +88,17 @@ async function execute(job: AgentJob) {
     interaction: (requestId, request) => send({ type: 'interaction', ...base, requestId, request }),
     interactionResolved: (requestId) => send({ type: 'interaction_resolved', ...base, requestId }),
   };
-  const Adapter = job.bot.provider === 'claude-code' ? ClaudeExecution : CodexExecution;
-  const execution: AgentExecution = new Adapter(executables[job.bot.provider], job, callbacks, {
-    timeoutMs: taskTimeoutMs,
-    autoModeSupported:
-      providers.find((provider) => provider.provider === job.bot.provider)?.autoMode === true,
-  });
+  const execution: AgentExecution = defaultAdapterRegistry.createExecution(
+    job.bot.provider,
+    executables[job.bot.provider],
+    job,
+    callbacks,
+    {
+      timeoutMs: taskTimeoutMs,
+      autoModeSupported:
+        providers.find((provider) => provider.provider === job.bot.provider)?.autoMode === true,
+    },
+  );
   const heartbeat = setInterval(() => send({ type: 'heartbeat', ...base }), 15000);
   heartbeat.unref();
   const promise = Promise.resolve()
@@ -113,9 +129,10 @@ function connect() {
       if (frame.type === 'ready') {
         delay = 500;
         console.log(
-          `OpenBot Bridge connected. ${providers.map((p) => `${p.provider}: ${p.available ? 'available' : 'unavailable'}`).join('; ')}.`,
+          `Botcove Bridge connected. ${providers.map((p) => `${p.provider}: ${p.available ? 'available' : 'unavailable'}`).join('; ')}.`,
         );
-      } else if (frame.type === 'run') void execute(frame.job);
+      } else if (frame.type === 'refresh_providers') void refreshProviders();
+      else if (frame.type === 'run') void execute(frame.job);
       else if (
         frame.type === 'cancel' ||
         frame.type === 'approval' ||
@@ -173,7 +190,7 @@ async function stop() {
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void stop());
 
-if (process.env.OPENBOT_PARENT_MANAGED === 'true') {
+if (process.env.BOTCOVE_PARENT_MANAGED === 'true') {
   process.stdin.resume();
   process.stdin.on('end', () => {
     if (stopped) process.exit(0);

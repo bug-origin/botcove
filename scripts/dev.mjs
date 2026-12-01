@@ -10,24 +10,24 @@ if (existsSync(new URL('../.env', import.meta.url)))
   process.loadEnvFile(new URL('../.env', import.meta.url));
 const testing = process.argv.includes('--test');
 const native = process.argv.includes('--native');
-const directory = testing ? await mkdtemp(join(tmpdir(), 'openbot-e2e-')) : null;
+const directory = testing ? await mkdtemp(join(tmpdir(), 'botcove-e2e-')) : null;
 const serverPort = testing ? 4311 : Number(process.env.PORT ?? 4310);
 const clientPort = testing ? 1421 : Number(process.env.CLIENT_PORT ?? 1420);
 const serviceUrl = `http://127.0.0.1:${serverPort}`;
-const accessToken = testing ? randomBytes(32).toString('hex') : process.env.OPENBOT_TOKEN;
+const accessToken = testing ? randomBytes(32).toString('hex') : process.env.BOTCOVE_TOKEN;
 const env = {
   ...process.env,
   PORT: String(serverPort),
   CLIENT_PORT: String(clientPort),
   CLIENT_ORIGIN: `http://127.0.0.1:${clientPort}`,
   VITE_SERVER_URL: serviceUrl,
-  ...(accessToken ? { OPENBOT_TOKEN: accessToken } : {}),
+  ...(accessToken ? { BOTCOVE_TOKEN: accessToken } : {}),
   ...(directory
     ? {
-        DATABASE_PATH: join(directory, 'openbot.sqlite'),
+        DATABASE_PATH: join(directory, 'botcove.sqlite'),
         BRAIN_ENABLED: 'false',
         DEEPSEEK_API_KEY: '',
-        OPENBOT_BRIDGE_TOKEN: randomBytes(32).toString('hex'),
+        BOTCOVE_BRIDGE_TOKEN: randomBytes(32).toString('hex'),
       }
     : {}),
 };
@@ -72,7 +72,7 @@ if (occupied) {
   await stop(1);
 } else {
   // Desktop tasks must not be interrupted when server source files change.
-  launch(['run', native ? 'start' : 'dev', '-w', '@openbot/server']);
+  launch(['run', native ? 'start' : 'dev', '-w', '@botcove/server']);
   let ready = false;
   for (let attempt = 0; attempt < 80 && !closing; attempt++) {
     try {
@@ -99,20 +99,20 @@ if (occupied) {
     const token =
       accessToken ??
       (await readFile(new URL('../.data/client-token', import.meta.url), 'utf8')).trim();
-    if (!testing && process.env.OPENBOT_BRIDGE_AUTOSTART !== 'false')
-      launch(['run', 'start', '-w', '@openbot/bridge'], {
-        OPENBOT_SERVER_URL: serviceUrl,
+    if (!testing && process.env.BOTCOVE_BRIDGE_AUTOSTART !== 'false')
+      launch(['run', 'start', '-w', '@botcove/bridge'], {
+        BOTCOVE_SERVER_URL: serviceUrl,
         DEEPSEEK_API_KEY: '',
       });
     launch(
       native
-        ? ['run', 'tauri', '-w', '@openbot/desktop', '--', 'dev']
-        : ['run', 'dev', '-w', '@openbot/desktop'],
+        ? ['run', 'tauri', '-w', '@botcove/desktop', '--', 'dev']
+        : ['run', 'dev', '-w', '@botcove/desktop'],
       {
         PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}`,
-        VITE_OPENBOT_TOKEN: token,
+        VITE_BOTCOVE_TOKEN: token,
         DEEPSEEK_API_KEY: '',
-        OPENBOT_BRIDGE_TOKEN: '',
+        BOTCOVE_BRIDGE_TOKEN: '',
       },
     );
   }

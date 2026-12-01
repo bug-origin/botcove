@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { AgentJob, BridgeCommand, WorkGoal } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, WorkGoal } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 import type { CoordinatorMessage } from '../../apps/server/src/models/coordinator-model';
 import { ProjectFacts } from '../../apps/server/src/work/project-facts';
@@ -58,7 +58,7 @@ function attach() {
 }
 async function setup(online = true, path?: string) {
   if (!path) {
-    const d = mkdtempSync(join(tmpdir(), 'openbot-ownership-'));
+    const d = mkdtempSync(join(tmpdir(), 'botcove-ownership-'));
     dirs.push(d);
     path = join(d, 'db.sqlite');
   }

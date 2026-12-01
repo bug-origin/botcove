@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentJob, BridgeCommand, NativeRequestSpec } from '@openbot/shared';
+import type { AgentJob, BridgeCommand, NativeRequestSpec } from '@botcove/shared';
 import { createApp } from '../../apps/server/src/app';
 const token = 'native-interaction-client-test-token';
 let directory: string,
@@ -20,7 +20,7 @@ async function api(path: string, payload?: unknown, method = payload ? 'POST' : 
   });
 }
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'openbot-native-'));
+  directory = mkdtempSync(join(tmpdir(), 'botcove-native-'));
   commands = [];
   bridgeId = randomUUID();
   instance = await createApp({ databasePath: join(directory, 'db.sqlite'), token });

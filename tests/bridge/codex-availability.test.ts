@@ -10,7 +10,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 function fixture(mode: string) {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-provider-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-provider-'));
   directories.push(directory);
   const executable = join(directory, 'codex'),
     log = join(directory, 'requests.jsonl');

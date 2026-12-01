@@ -14,9 +14,9 @@ import {
 } from './models/model-settings.js';
 import { ExecutionSettings, executionSettingsSchema } from './models/execution-settings.js';
 import { listProviderModels } from './models/model-providers.js';
-import type { ActionEnvelope } from '@openbot/shared/ui/types';
+import type { ActionEnvelope } from '@botcove/shared/ui/types';
 import { z } from 'zod';
-import { resolveMentions, type Message } from '@openbot/shared';
+import { resolveMentions, type Message } from '@botcove/shared';
 import {
   botSchema,
   botAvatarUpdateSchema,
@@ -24,7 +24,7 @@ import {
   messageSchema,
   nativeRequestSchema,
   nativeReplySchema,
-} from '@openbot/shared/schemas';
+} from '@botcove/shared/schemas';
 import type { WebSocket } from 'ws';
 import { createStore } from './store.js';
 import { removeGroup } from './bot/group-removal.js';
@@ -105,10 +105,33 @@ export async function createApp(options: {
     if (!validToken(req.headers.authorization?.replace(/^Bearer /, '') ?? ''))
       return reply.code(401).send({ error: '本地连接已失效，请重试连接' });
   });
-  function broadcast() {
-    store.changed();
+  let broadcastTimer: ReturnType<typeof setTimeout> | undefined;
+  let broadcastPending = false;
+  let lastBroadcastAt = 0;
+  function emitInvalidate() {
+    lastBroadcastAt = Date.now();
+    broadcastPending = false;
     for (const ws of clients)
       if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'invalidate' }));
+  }
+  function broadcast() {
+    store.changed();
+    const elapsed = Date.now() - lastBroadcastAt;
+    if (elapsed >= 80 && !broadcastTimer) {
+      emitInvalidate();
+      return;
+    }
+    broadcastPending = true;
+    if (!broadcastTimer) {
+      broadcastTimer = setTimeout(
+        () => {
+          broadcastTimer = undefined;
+          if (broadcastPending) emitInvalidate();
+        },
+        Math.max(10, 80 - elapsed),
+      );
+      broadcastTimer.unref();
+    }
   }
   const runtime = new Runtime(
     store,
@@ -184,9 +207,7 @@ export async function createApp(options: {
     settings.resolve(body);
     if (
       !runtime.hasCoordinator &&
-      store
-        .snapshot()
-        .tasks.some((t) => ['queued', 'running', 'cancelling', 'reviewing'].includes(t.status))
+      store.listTasks({ statuses: ['queued', 'running', 'cancelling', 'reviewing'] }).length > 0
     )
       throw fail(409, '请先结束当前执行，再启用新的模型设置');
     const view = settings.save(body);
@@ -306,9 +327,9 @@ export async function createApp(options: {
     });
   });
   app.post('/api/groups', async (req, reply) => {
-    const body = groupSchema.parse(req.body),
-      s = store.snapshot();
-    if (body.botIds.some((id) => !s.bots.some((b) => b.id === id))) throw fail(400, 'Bot 不存在');
+    const body = groupSchema.parse(req.body);
+    const bots = store.listBots();
+    if (body.botIds.some((id) => !bots.some((b) => b.id === id))) throw fail(400, 'Bot 不存在');
     const id = store.id();
     store.db.transaction(() => {
       store.db
@@ -322,11 +343,12 @@ export async function createApp(options: {
   });
   app.patch('/api/groups/:id', async (req) => {
     const { id } = req.params as { id: string };
-    const body = groupSchema.parse(req.body),
-      s = store.snapshot();
-    if (!s.groups.some((g) => g.id === id)) throw fail(404, '群组不存在');
-    if (s.groups.find((g) => g.id === id)?.directBotId) throw fail(409, '单独聊天不能修改成员');
-    if (body.botIds.some((b) => !s.bots.some((x) => x.id === b))) throw fail(400, 'Bot 不存在');
+    const body = groupSchema.parse(req.body);
+    const existingGroup = store.getGroup(id);
+    if (!existingGroup) throw fail(404, '群组不存在');
+    if (existingGroup.directBotId) throw fail(409, '单独聊天不能修改成员');
+    const bots = store.listBots();
+    if (body.botIds.some((b) => !bots.some((x) => x.id === b))) throw fail(400, 'Bot 不存在');
     store.db.transaction(() => {
       store.db
         .prepare('UPDATE groups SET name=?,description=? WHERE id=?')
@@ -344,9 +366,8 @@ export async function createApp(options: {
     return result;
   });
   app.post('/api/bots', async (req, reply) => {
-    const body = botSchema.extend({ bridgeId: z.string().min(1).optional() }).parse(req.body),
-      s = store.snapshot();
-    if (s.bots.some((b) => b.name.toLowerCase() === body.name.toLowerCase()))
+    const body = botSchema.extend({ bridgeId: z.string().min(1).optional() }).parse(req.body);
+    if (store.listBots().some((b) => b.name.toLowerCase() === body.name.toLowerCase()))
       throw fail(409, 'Bot 名称已被使用');
     const bridgeId = runtime.creationBridge(body.provider, body.bridgeId);
     const id = store.id();
@@ -387,7 +408,7 @@ export async function createApp(options: {
   });
   app.delete('/api/bots/:id', async (req) => {
     const { id } = req.params as { id: string };
-    const bot = store.snapshot().bots.find((b) => b.id === id);
+    const bot = store.getBot(id);
     if (!bot) throw fail(404, 'Bot 不存在');
     // Keep the durable identity and message attribution; removal is intentionally unsupported in stage 1.
     throw fail(409, '暂不支持删除 Bot，可将其移出群组。');
@@ -396,10 +417,11 @@ export async function createApp(options: {
     z.object({})
       .strict()
       .parse(req.body ?? {});
-    const s = store.snapshot();
-    const bot = s.bots.find((b) => b.id === req.params.id);
+    const bot = store.getBot(req.params.id);
     if (!bot) throw fail(404, 'Bot 不存在');
-    const existing = s.groups.find((g) => g.directBotId === bot.id);
+    const existing = store.db
+      .prepare('SELECT group_id AS id FROM direct_chats WHERE bot_id=?')
+      .get(bot.id) as { id: string } | undefined;
     if (existing) return { id: existing.id };
     const id = store.id();
     store.db.transaction(() => {
@@ -413,12 +435,11 @@ export async function createApp(options: {
     return reply.code(201).send({ id });
   });
   app.post('/api/messages', async (req, reply) => {
-    const body = messageSchema.parse(req.body),
-      s = store.snapshot();
-    const existing = s.messages.find((m) => m.id === body.id);
+    const body = messageSchema.parse(req.body);
+    const existing = store.getMessage(body.id);
     if (existing) {
       if (
-        existing.senderId !== s.user.id ||
+        existing.senderId !== 'user_local' ||
         existing.groupId !== body.groupId ||
         existing.content !== body.content ||
         existing.replyTo !== body.replyTo
@@ -426,18 +447,23 @@ export async function createApp(options: {
         throw fail(409, '消息 ID 冲突');
       return existing;
     }
-    const group = s.groups.find((g) => g.id === body.groupId);
+    const group = store.getGroup(body.groupId);
     if (!group) throw fail(404, '群组不存在');
-    if (body.replyTo && !s.messages.some((m) => m.id === body.replyTo && m.groupId === group.id))
+    if (
+      body.replyTo &&
+      !store.db
+        .prepare('SELECT 1 FROM messages WHERE id=? AND group_id=?')
+        .get(body.replyTo, group.id)
+    )
       throw fail(400, '回复消息不属于当前群组');
-    const mentions = resolveMentions(body.content, s.bots);
+    const mentions = resolveMentions(body.content, store.listBots());
     if (mentions.some((id) => !group.botIds.includes(id)))
       throw fail(400, '提及的 Bot 尚未加入群组');
     if (body.mentions.some((id) => !mentions.includes(id))) throw fail(400, '提及与消息内容不一致');
     const message: Message = {
       id: body.id,
       groupId: group.id,
-      senderId: s.user.id,
+      senderId: 'user_local',
       senderType: 'human',
       content: body.content,
       mentions,
@@ -482,28 +508,34 @@ export async function createApp(options: {
     runtime.bind((req.params as { id: string }).id, body.bridgeId);
     return { ok: true };
   });
+  app.post('/api/bridges/refresh', async () => runtime.refreshBridges());
   app.get('/bridge', { websocket: true }, (socket, req) => {
     if (req.headers.origin) {
       socket.close(1008, 'Bridge must use a native client');
       return;
     }
+    const providerListSchema = z
+      .array(
+        z.object({
+          provider: z.enum(['codex', 'claude-code']),
+          version: z.string().max(80),
+          available: z.boolean(),
+          reason: z.string().max(200).optional(),
+          autoMode: z.boolean().optional(),
+          autoModeReason: z.string().max(200).optional(),
+        }),
+      )
+      .max(16);
     const hello = z.object({
       type: z.literal('hello'),
       token: z.string().max(512),
       id: z.string().uuid(),
       name: z.string().min(1).max(80),
-      providers: z
-        .array(
-          z.object({
-            provider: z.enum(['codex', 'claude-code']),
-            version: z.string().max(80),
-            available: z.boolean(),
-            reason: z.string().max(200).optional(),
-            autoMode: z.boolean().optional(),
-            autoModeReason: z.string().max(200).optional(),
-          }),
-        )
-        .max(8),
+      providers: providerListSchema,
+    });
+    const providersUpdated = z.object({
+      type: z.literal('providers_updated'),
+      providers: providerListSchema,
     });
     const eventSchema = z.object({
       type: z.enum([
@@ -568,6 +600,9 @@ export async function createApp(options: {
           bridgeId = info.id;
           clearTimeout(authTimeout);
           socket.send(JSON.stringify({ type: 'ready' }));
+        } else if (frame?.type === 'providers_updated') {
+          const update = providersUpdated.parse(frame);
+          runtime.updateBridgeProviders(bridgeId, update.providers);
         } else runtime.event(bridgeId, eventSchema.parse(frame));
       } catch {
         socket.close(1008, 'Invalid bridge frame or duplicate identity');
@@ -581,6 +616,7 @@ export async function createApp(options: {
     socket.on('error', () => socket.terminate());
   });
   app.addHook('onClose', async () => {
+    clearTimeout(broadcastTimer);
     await runtime.close();
     for (const ws of clients) ws.close(1001);
     store.db.close();

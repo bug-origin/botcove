@@ -6,7 +6,7 @@ import { claudeEnvironment } from '../../apps/bridge/src/claude-environment';
 
 const directories: string[] = [];
 function config(settings?: unknown) {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-claude-auth-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-claude-auth-'));
   directories.push(directory);
   if (settings !== undefined)
     writeFileSync(join(directory, 'settings.json'), JSON.stringify(settings));
@@ -30,7 +30,7 @@ it('preserves configured provider authentication without importing executable cu
     },
   });
   const env = claudeEnvironment(
-    { PATH: '/usr/bin', OPENBOT_TOKEN: 'must-not-pass', DEEPSEEK_API_KEY: 'must-not-pass' },
+    { PATH: '/usr/bin', BOTCOVE_TOKEN: 'must-not-pass', DEEPSEEK_API_KEY: 'must-not-pass' },
     directory,
   );
   expect(env).toEqual({

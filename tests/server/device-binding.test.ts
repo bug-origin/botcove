@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Provider } from '@openbot/shared';
+import type { Provider } from '@botcove/shared';
 import { createStore } from '../../apps/server/src/store';
 import { createApp } from '../../apps/server/src/app';
 
@@ -13,7 +13,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 function databasePath() {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-device-binding-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-device-binding-'));
   directories.push(directory);
   return join(directory, 'db.sqlite');
 }

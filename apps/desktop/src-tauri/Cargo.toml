@@ -1,13 +1,13 @@
 [package]
-name = "openbot-desktop"
+name = "botcove-desktop"
 version = "1.0.4"
 description = "Human and AI collaboration client"
-authors = ["OpenBot"]
+authors = ["Botcove"]
 edition = "2021"
 license = "MIT"
 
 [lib]
-name = "openbot_desktop_lib"
+name = "botcove_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

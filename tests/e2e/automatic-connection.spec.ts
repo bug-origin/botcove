@@ -8,7 +8,7 @@ import { createApp } from '../../apps/server/src/app';
 test('desktop obtains credentials through native IPC, ignores stale browser settings and retries without a form', async ({
   page,
 }) => {
-  const directory = mkdtempSync(join(tmpdir(), 'openbot-auto-connect-'));
+  const directory = mkdtempSync(join(tmpdir(), 'botcove-auto-connect-'));
   const token = randomUUID();
   const instance = await createApp({
     databasePath: join(directory, 'db.sqlite'),
@@ -20,8 +20,8 @@ test('desktop obtains credentials through native IPC, ignores stale browser sett
   try {
     await page.addInitScript(
       ({ token, url }) => {
-        localStorage.setItem('openbot.server', 'http://127.0.0.1:1');
-        sessionStorage.setItem('openbot.token', 'old-invalid-token');
+        localStorage.setItem('botcove.server', 'http://127.0.0.1:1');
+        sessionStorage.setItem('botcove.token', 'old-invalid-token');
         Object.assign(window, {
           isTauri: true,
           __TAURI_INTERNALS__: {
@@ -43,7 +43,7 @@ test('desktop obtains credentials through native IPC, ignores stale browser sett
     await expect(page.locator('.statusbar > button')).toContainText('协作服务已连接');
     await expect(page.getByRole('heading', { name: '先配置对话模型' })).toBeVisible();
     await expect(page.getByRole('button', { name: '服务连接设置' })).toHaveCount(0);
-    expect(await page.evaluate(() => sessionStorage.getItem('openbot.token'))).toBe(
+    expect(await page.evaluate(() => sessionStorage.getItem('botcove.token'))).toBe(
       'old-invalid-token',
     );
     await page.reload();

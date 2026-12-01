@@ -1,5 +1,5 @@
 {
-  "name": "@openbot/shared",
+  "name": "@botcove/shared",
   "version": "1.0.4",
   "private": true,
   "type": "module",

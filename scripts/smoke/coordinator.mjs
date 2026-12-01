@@ -16,7 +16,7 @@ if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
 const config = readBrainConfig();
 const model = createCoordinatorModel(config);
 if (!model) throw new Error('请先配置 DeepSeek 对话模型');
-const directory = await mkdtemp(join(tmpdir(), 'openbot-coordinator-smoke-'));
+const directory = await mkdtemp(join(tmpdir(), 'botcove-coordinator-smoke-'));
 const token = randomBytes(32).toString('hex'),
   bridgeToken = randomBytes(32).toString('hex');
 const marker = `verified-${randomUUID()}`;
@@ -57,14 +57,14 @@ try {
   const port = instance.app.server.address().port;
   const env = {
     ...process.env,
-    OPENBOT_SERVER_URL: `http://127.0.0.1:${port}`,
-    OPENBOT_BRIDGE_TOKEN: bridgeToken,
-    OPENBOT_DATA_DIR: directory,
+    BOTCOVE_SERVER_URL: `http://127.0.0.1:${port}`,
+    BOTCOVE_BRIDGE_TOKEN: bridgeToken,
+    BOTCOVE_DATA_DIR: directory,
   };
   for (const key of Object.keys(env))
-    if (/^(DEEPSEEK_|BRAIN_|VITE_|OPENBOT_TOKEN$)/.test(key)) delete env[key];
-  if (!env.OPENBOT_CODEX_PATH)
-    env.OPENBOT_CODEX_PATH =
+    if (/^(DEEPSEEK_|BRAIN_|VITE_|BOTCOVE_TOKEN$)/.test(key)) delete env[key];
+  if (!env.BOTCOVE_CODEX_PATH)
+    env.BOTCOVE_CODEX_PATH =
       [
         '/Applications/Codex.app/Contents/Resources/codex',
         '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
@@ -80,9 +80,9 @@ try {
     30000,
   );
   const provider =
-    process.env.OPENBOT_SMOKE_PROVIDER &&
-    bridge.providers.some((p) => p.provider === process.env.OPENBOT_SMOKE_PROVIDER && p.available)
-      ? process.env.OPENBOT_SMOKE_PROVIDER
+    process.env.BOTCOVE_SMOKE_PROVIDER &&
+    bridge.providers.some((p) => p.provider === process.env.BOTCOVE_SMOKE_PROVIDER && p.available)
+      ? process.env.BOTCOVE_SMOKE_PROVIDER
       : (bridge.providers.find((p) => p.provider === 'claude-code' && p.available)?.provider ??
         bridge.providers.find((p) => p.available).provider);
   const bot = await api('/api/bots', {

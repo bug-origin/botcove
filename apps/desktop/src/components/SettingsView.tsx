@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import type { AvailableModel, ModelProvider, ModelSettingsView } from '@openbot/shared';
+import type { AvailableModel, ModelProvider, ModelSettingsView } from '@botcove/shared';
 import { request, type Connection } from '../lib/client';
 import { ExecutionSettings } from './ExecutionSettings';
 
@@ -170,7 +170,8 @@ export function SettingsView({
       </div>
       {setupRequired && !settings.enabled && (
         <p className="inline-note" role="status">
-          请先填写 API Key、选择对话模型并保存，再创建 Bot 和群组，开始聊天与协作。
+          对话模型为可选项：不配置时可直接私聊或在群里 @ 本机 Agent 执行；配置后将升级为多 Bot
+          自主群聊、长期记忆整理与目标验收。
         </p>
       )}
       <div className={`model-current ${settings.enabled ? 'configured' : ''}`}>
@@ -254,7 +255,7 @@ export function SettingsView({
           />
           <small>
             {provider === 'compatible'
-              ? '填写 API 根地址，通常以 /v1 结尾。'
+              ? '填写 API 根地址，通常以 /v1 结尾；本机 Ollama / LM Studio 等 loopback 地址支持 http://。'
               : '更改地址后需重新填写 API Key。'}
           </small>
         </label>

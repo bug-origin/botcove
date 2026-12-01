@@ -6,7 +6,7 @@
 
 开发端口默认是服务 `4310`、界面 `1420`。启动器拒绝连接已占用的服务端口；先停止旧开发进程，或设置 `PORT` 和 `CLIENT_PORT` 后重启。安装版使用自己的本机连接，端口冲突时会另选端口。
 
-安装版界面提供重试连接。macOS 的后台诊断日志位于 `~/Library/Application Support/com.openbot.desktop/service.log`。分享日志前删除凭据、个人路径和任务内容。
+安装版界面提供重试连接。macOS 的后台诊断日志位于 `~/Library/Application Support/com.botcove.desktop/service.log`。分享日志前删除凭据、个人路径和任务内容。
 
 ## 模型不回复
 
@@ -16,7 +16,7 @@
 
 ## 本地执行能力不可用
 
-先在独立终端确认 `codex` 或 `claude` 能运行，且其 Provider、登录和网络配置可用。必要时设置 `OPENBOT_CODEX_PATH` 或 `OPENBOT_CLAUDE_PATH` 并重启 Bridge。CLI 检测通过只说明配置就绪，不保证后续模型请求一定成功。
+先在独立终端确认 `codex` 或 `claude` 能运行，且其 Provider、登录和网络配置可用。必要时设置 `BOTCOVE_CODEX_PATH` 或 `BOTCOVE_CLAUDE_PATH` 并重启 Bridge。CLI 检测通过只说明配置就绪，不保证后续模型请求一定成功。
 
 Codex 检查分为版本、启动握手和账号状态三个阶段。版本检查限时 10 秒，启动握手限时 30 秒；握手成功后，账号状态有独立的 10 秒限时。Codex 和 Claude 的检查异步进行，不会互相阻塞响应处理。提示“需安装”表示没有找到可执行文件；版本检查失败、执行权限不足、启动握手超时和账号状态超时会分别提示。超时本身不能证明未登录，也不能证明插件或 MCP 有问题。
 
@@ -32,7 +32,7 @@ Bot 可以在设备离线时接下目标，实际执行等待匹配设备上线�
 
 ## 备份、恢复与升级
 
-源码开发的数据默认在根目录 `.data/`，安装版使用系统应用数据目录；macOS 为 `~/Library/Application Support/com.openbot.desktop`。两者不自动共享数据。原生 Agent 的会话历史由各 CLI 单独保存。
+源码开发的数据默认在根目录 `.data/`，安装版使用系统应用数据目录；macOS 为 `~/Library/Application Support/com.botcove.desktop`。两者不自动共享数据。原生 Agent 的会话历史由各 CLI 单独保存。
 
 1. 在菜单栏／托盘选择退出应用；只关闭窗口会保留后台。开发环境先结束启动器。
 2. 复制整个数据目录作为备份，保留文件权限。不要只复制正在写入的 SQLite 主文件，WAL 中可能还有已提交数据。
