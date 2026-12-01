@@ -176,7 +176,7 @@ try {
   };
   await api(`/api/groups/${group}/cards`, { botId: bots[0], document: chart });
   await page.getByText('本周变化（示例数据）', { exact: true }).waitFor();
-  await page.locator('.chart-frame svg').waitFor();
+  await page.locator('.chart-frame svg:not(.lucide)').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   const scrim = page.locator('.sidebar-scrim');
   if (await scrim.isVisible()) {

@@ -10,6 +10,8 @@
 
 Botcove 是一个本地优先（Local-First）的开源桌面协作应用。你可以把本机已安装的 **Codex CLI**、**Claude Code**（以及未来通过适配器扩展的更多本地 CLI Agent）各自包装成不同角色的 Bot，拉进私聊或同一个协作群组里——讨论方案、分工读写文件、跑命令、审批权限、展示交互式卡片，全在一个桌面窗口内完成。
 
+![Botcove 桌面协作界面](docs/assets/workspace-preview.png)
+
 ---
 
 ## 两种使用模式，零门槛起步

@@ -10,6 +10,8 @@
 
 Botcove is a local-first, open-source desktop workspace for collaborating with local AI coding and CLI agents. Wrap **Codex CLI**, **Claude Code** (and additional local CLI agents via pluggable adapters) into role-based Bots, chat with them 1:1, or bring them into a shared group to discuss ideas, execute local tasks, approve permissions, and inspect interactive UI cards—all on your own machine.
 
+![Botcove desktop workspace](docs/assets/workspace-preview.png)
+
 > **Note on UI language**: The desktop UI and detailed architecture guides are currently in Chinese, while Bot prompts automatically reply in your language. Internationalization (i18n) contributions are very welcome!
 
 ---
